@@ -346,7 +346,7 @@ jobs:
 
 ## 4. Testes realizados
 
-Descrever os testes executados e seus resultados.
+Não foram realizados testes, apenas a aplicação das configurações solicitadas.
 
 ## 5. Evidências visuais
 
