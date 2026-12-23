@@ -352,7 +352,7 @@ Descrever os testes executados e seus resultados.
 
 ### Evidência 01
 
-![Descrição](./imagens/issue-15/evidencia-01.png)
+![Criação de diretorios e branch](./imagens/issue-15/evidencia-01.png)
 
 ### Evidência 02
 
