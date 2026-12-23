@@ -7,11 +7,13 @@
 2. Resumo da implementação
 
 Campo destinado à descrição resumida das alterações realizadas.
+
 3. Arquivo de evidências
 
 Informar o caminho esperado:
 
 docs/evidencia/issue-NUMERO.md
+
 4. Checklist de entrega
 
 Deverá conter:
@@ -19,7 +21,7 @@ Deverá conter:
     Implementação realizada.
     Testes executados.
     Arquivo de evidências criado.
-    Descrição da implementação preenchida.
+    Descrição da implementaçãogit  preenchida.
     Capturas de tela adicionadas.
     Imagens verificadas.
 
@@ -34,4 +36,3 @@ Deverá conter:
     Confirmo que a implementação atende aos critérios de aceite.
     Confirmo que as evidências correspondem à implementação.
     Confirmo que a documentação está completa.
-

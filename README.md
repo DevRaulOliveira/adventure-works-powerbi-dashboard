@@ -91,6 +91,13 @@ O dashboard está disponível em: [Adventure Works](https://app.powerbi.com/view
 
 Por já trabalhar com Power BI no dia a dia, resolvi ir um passo além do curso e aplicar um design mais elaborado, com o objetivo de quebrar o paradigma de que o Power BI se limita a ser um Microsoft Excel mais "bonito".
 
+
+### 🔀 Issues e Pull Requests
+
+Para cada issue executada, crie um arquivo Markdown `issue-numero-NUMERO.md` na raiz do projeto, substituindo `NUMERO` pelo número da issue. Crie também o relatório de evidências `docs/evidencia/issue-NUMERO.md`, usando como referência o [modelo de evidências](docs/evidencia/00-issue-TEMPLATE.md). Organize as capturas em `docs/evidencia/imagens/issue-NUMERO/` e inclua-as no relatório; siga a numeração sequencial do modelo, como `evidencia-01.png`.
+
+Todo Pull Request deve seguir o [template de Pull Request](.github/PULL_REQUEST_TEMPLATE.md) e tratar uma issue principal. Informe a issue com `Closes #NUMERO`, descreva resumidamente a implementação, indique o caminho do relatório de evidências e registre os testes realizados e seus resultados. Antes de enviar, confirme no checklist que a implementação e a documentação estão completas, que as evidências foram criadas, que as capturas foram adicionadas e verificadas, e declare que a implementação atende aos critérios de aceite e que as evidências correspondem ao trabalho. O PR só será aprovado e poderá ser integrado à branch `main` quando essas informações e evidências estiverem presentes.
+
 [⬆️ Voltar ao topo](#topo)
 
 
@@ -180,5 +187,12 @@ The dashboard is available at: [Adventure Works](https://app.powerbi.com/view?r=
 ### 📚 Lessons learned
 
 Since I already work with Power BI daily, I decided to go a step beyond the course and apply a more refined design, aiming to break the paradigm that Power BI is just a "prettier" version of Microsoft Excel.
+
+
+### 🔀 Issues and Pull Requests
+
+For each completed issue, create a Markdown file named `issue-numero-NUMERO.md` in the project root, replacing `NUMERO` with the issue number. Also create the evidence report at `docs/evidencia/issue-NUMERO.md`, using the [evidence template](docs/evidencia/00-issue-TEMPLATE.md) as a guide. Store screenshots in `docs/evidencia/imagens/issue-NUMERO/` and include them in the report; follow the template's sequential naming, such as `evidencia-01.png`.
+
+Every Pull Request must follow the [Pull Request template](.github/PULL_REQUEST_TEMPLATE.md) and cover one primary issue. Reference it with `Closes #NUMERO`, summarize the implementation, provide the evidence report path, and document the tests performed and their results. Before submitting, confirm in the checklist that implementation and documentation are complete, evidence has been created, screenshots have been added and verified, and state that the implementation meets the acceptance criteria and the evidence matches the work. A PR will only be approved and eligible for merge into the `main` branch when this information and evidence are present.
 
 [⬆️ Back to top](#topo)
