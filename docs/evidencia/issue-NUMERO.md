@@ -2,9 +2,9 @@
 
 ## 1. Identificação
 
-- Issue:
-- Título:
-- Pull Request:
+- Issue: 
+- Título: 
+- Pull Request: 
 
 ## 2. Descrição da implementação
 
@@ -22,11 +22,8 @@ Descrever os testes executados e seus resultados.
 
 ### Evidência 01
 
-![Descrição](./imagens/issue-NUMERO/evidencia-01.png)
+![Descrição](./imagens/issue-NUMERO/evidencia-NM.png)
 
-### Evidência 02
-
-![Descrição](./imagens/issue-NUMERO/evidencia-02.png)
 
 ## 6. Resultado final
 
