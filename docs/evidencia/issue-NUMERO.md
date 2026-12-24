@@ -2,9 +2,9 @@
 
 ## 1. Identificação
 
-- Issue:
-- Título:
-- Pull Request:
+- Issue: 
+- Título: 
+- Pull Request: 
 
 ## 2. Descrição da implementação
 
