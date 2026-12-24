@@ -100,6 +100,21 @@ A issue #21 consolidou essa governança ao configurar a proteção da branch `ma
 
 A issue #22 realizou a homologação dos cenários 01 a 09 da validação de PR. Os testes cobriram incompletude de arquivos e campos, além da ausência de arquivos de evidências. As falhas foram registradas na documentação e nos casos visuais, e os resultados confirmaram que a esteira de PR está consistente com os requisitos de entrega estabelecidos. Consulte o [relatório da issue #21](docs/evidencia/issue-21.md) e o [relatório da issue #22](docs/evidencia/issue-22.md).
 
+#### Critérios de aceite de um Pull Request
+
+O workflow [Validação de Pull Request](.github/workflows/validate-pr.yml) é executado quando o PR é aberto, atualizado, reaberto ou editado e aplica os seguintes critérios:
+
+| Código | Critério automatizado |
+|---|---|
+| VAL-001 | O corpo do PR deve conter exatamente uma referência válida `Closes #NUMERO`; referências ausentes ou múltiplas são rejeitadas. |
+| VAL-002 | O número informado deve corresponder a uma Issue existente no repositório, não a um Pull Request, e a consulta deve retornar dados válidos pela API do GitHub. |
+| VAL-003 | A Issue deve possuir checklists válidos nas seções `Tarefas` e `Critérios de aceite`, sem tarefas pendentes. |
+| VAL-004 | Deve existir o arquivo `docs/evidencia/issue-NUMERO.md`, com o número da Issue principal. |
+| VAL-005 | O relatório deve conter conteúdo nas seções `Identificação`, `Descrição da implementação`, `Soluções técnicas adotadas`, `Testes realizados`, `Evidências visuais` e `Resultado final`. |
+| VAL-006 | O relatório deve referenciar capturas locais em Markdown. As imagens não podem ser externas, não podem estar fora de `docs/evidencia/` e precisam existir fisicamente no repositório. |
+
+A homologação dos cenários 01 a 09 contempla: ausência de `Closes #NUMERO`; vinculação de mais de uma Issue; referência inexistente ou de outro Pull Request; tarefas ou critérios pendentes; ausência do relatório de evidências; seções obrigatórias vazias; ausência de capturas; imagens externas ou fora do diretório permitido; e referência a imagem inexistente. Qualquer cenário reprovado gera o resultado `VALIDAÇÃO REPROVADA` e impede a aprovação pela esteira.
+
 Para cada issue executada, crie um arquivo Markdown `issue-numero-NUMERO.md` na raiz do projeto, substituindo `NUMERO` pelo número da issue. Crie também o relatório de evidências `docs/evidencia/issue-NUMERO.md`, usando como referência o [modelo de evidências](docs/evidencia/00-issue-TEMPLATE.md). Organize as capturas em `docs/evidencia/imagens/issue-NUMERO/` e inclua-as no relatório; siga a numeração sequencial do modelo, como `evidencia-01.png`.
 
 Todo Pull Request deve seguir o [template de Pull Request](.github/PULL_REQUEST_TEMPLATE.md) e tratar uma issue principal. Informe a issue com `Closes #NUMERO`, descreva resumidamente a implementação, indique o caminho do relatório de evidências e registre os testes realizados e seus resultados. O workflow também consulta a issue vinculada e exige que as tarefas e os critérios de aceite estejam marcados como concluídos. Ele verifica se o relatório contém as seções obrigatórias e se as imagens Markdown referenciadas existem no repositório, dentro de `docs/evidencia/`. Antes de enviar, confirme no checklist que a implementação e a documentação estão completas, que as evidências foram criadas, que as capturas foram adicionadas e verificadas, e declare que a implementação atende aos critérios de aceite e que as evidências correspondem ao trabalho. O PR só será aprovado e poderá ser integrado à branch `main` quando essas validações forem aprovadas.
@@ -202,6 +217,21 @@ Issues #19 and #20 established a standardized and automated Pull Request deliver
 Issue #21 consolidated this governance by configuring protection for the `main` branch and making the status check mandatory. It included tests for incomplete files, fields and information, as well as validation of inconsistent information. The Pull Requests completed throughout the process verified that GitHub Actions was configured as expected and prevented incomplete or inconsistent content from reaching the primary branch.
 
 Issue #22 completed homologation of PR validation scenarios 01 through 09. The tests covered incomplete files and fields, as well as missing evidence files. Failures were documented with visual evidence, and the results confirmed that the PR pipeline is consistent with the established delivery requirements. See the [issue #21 report](docs/evidencia/issue-21.md) and [issue #22 report](docs/evidencia/issue-22.md).
+
+#### Pull Request acceptance criteria
+
+The [Pull Request validation workflow](.github/workflows/validate-pr.yml) runs when a PR is opened, updated, reopened, or edited and applies the following criteria:
+
+| Code | Automated criterion |
+|---|---|
+| VAL-001 | The PR body must contain exactly one valid `Closes #NUMERO` reference; missing or multiple references are rejected. |
+| VAL-002 | The referenced number must belong to an existing repository Issue, not another Pull Request, and the GitHub API query must return valid data. |
+| VAL-003 | The Issue must contain valid checklists in the `Tarefas` and `Critérios de aceite` sections, with no pending tasks. |
+| VAL-004 | The `docs/evidencia/issue-NUMERO.md` file must exist and use the primary Issue number. |
+| VAL-005 | The report must contain content in `Identificação`, `Descrição da implementação`, `Soluções técnicas adotadas`, `Testes realizados`, `Evidências visuais`, and `Resultado final`. |
+| VAL-006 | The report must reference local Markdown screenshots. Images cannot be external, cannot be outside `docs/evidencia/`, and must physically exist in the repository. |
+
+Homologation scenarios 01 through 09 cover missing `Closes #NUMERO`; multiple linked Issues; nonexistent references or references to another Pull Request; pending tasks or acceptance criteria; missing evidence reports; empty required sections; missing screenshots; external or out-of-directory images; and referenced images that do not exist. Any failed scenario produces `VALIDAÇÃO REPROVADA` and prevents approval by the pipeline.
 
 For each completed issue, create a Markdown file named `issue-numero-NUMERO.md` in the project root, replacing `NUMERO` with the issue number. Also create the evidence report at `docs/evidencia/issue-NUMERO.md`, using the [evidence template](docs/evidencia/00-issue-TEMPLATE.md) as a guide. Store screenshots in `docs/evidencia/imagens/issue-NUMERO/` and include them in the report; follow the template's sequential naming, such as `evidencia-01.png`.
 
