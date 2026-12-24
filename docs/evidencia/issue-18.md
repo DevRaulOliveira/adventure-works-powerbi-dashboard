@@ -22,7 +22,7 @@ Foi realizada a tentativa de deploy sem a criação de arquivo da respectiva tar
 
 ### Evidência 01
 
-![Criação de diretorios e branch](./imagens/issue-18/issue-18.png)
+![Criação do template de pull request](./imagens/issue-18/issue-18.png)
 
 
 ## 6. Resultado final
