@@ -26,6 +26,21 @@ O objetivo é demonstrar a conexão entre o Microsoft Access e o Power Query do 
 - **Observação:** a Adventure Works é uma empresa fictícia, e sua base é muito conhecida por quem faz cursos que usam fontes de dados da Microsoft.
 
 
+### 📊 Contexto e dicionário de dados
+
+Após a configuração inicial do projeto, a issue #2 realizou o inventário das bases disponíveis e criou o [dicionário de dados e regras de negócio](docs/dicionario-de-dados.md). **Apesar da nomenclatura como issue #2, a tarefa foi executada após o desenvolvimento das issues #15 a #23, que prepararam a configuração inicial, a governança e a validação dos Pull Requests.**
+
+O contexto consolidado separa a origem e a confiabilidade das informações:
+
+| Origem | Arquivos principais | Uso |
+|---|---|---|
+| Real | `pedidos_lt_1` a `pedidos_lt_5.xlsx`, `clientes.xlsx`, `populacao_2001_2018.xlsx`, `populacao_2019.xlsx` | Pode embasar decisões de volume, pedidos, clientes ativos e recompra, respeitando as limitações documentadas |
+| Sintético | `pedidos_complemento_SINTETICO.xlsx`, `itens_preco_custo_SINTETICO.xlsx` | Deve ser usado somente para testar o modelo; não representa a operação real |
+| Misto | `indicadores_SIMULADOS.xlsx` | Combina dados reais e sintéticos e não deve ser tratado como evidência operacional |
+
+Os dados sintéticos complementam descontos, frete, prazos, preços e custos para viabilizar a criação das métricas. O dicionário documenta campos, relacionamentos, regras de negócio, indicadores, cuidados de leitura e pendências que ainda precisam ser validadas. Consulte o [relatório da issue #2](docs/evidencia/issue-2.md) para conhecer o processo de inventário e geração de dados sintéticos.
+
+
 ### ⚙️ Desenvolvimento
 
 1. **Conexão:** realizada com a linguagem M no Power Query.
@@ -94,6 +109,8 @@ Por já trabalhar com Power BI no dia a dia, resolvi ir um passo além do curso 
 
 ### 🔀 Issues e Pull Requests
 
+**Ordem cronológica das issues:** a issue #2, intitulada _[Dados] Inventariar a base e criar o dicionário de dados_, foi executada depois das issues #15 a #23. Essas issues prepararam a configuração inicial, a governança e a validação dos Pull Requests; o número menor da issue #2 não representa uma execução anterior.
+
 As issues #19 e #20 estabeleceram um processo padronizado e automatizado para entrega de Pull Requests. A issue #19 criou o modelo de relatório de evidências em `docs/evidencia/00-issue-TEMPLATE.md`. A issue #20 adicionou o workflow `.github/workflows/validate-pr.yml`, que executa as validações quando um PR é aberto, atualizado, reaberto ou editado.
 
 A issue #21 consolidou essa governança ao configurar a proteção da branch `main` e tornar o status check obrigatório. Foram realizados testes de incompletude dos arquivos, campos e informações, além da validação de informações inconsistentes. Os Pull Requests realizados validaram que o GitHub Actions estava configurado conforme o esperado, impedindo a chegada de conteúdo incompleto ou inconsistente à branch principal.
@@ -142,6 +159,21 @@ Its goal is to demonstrate the connection between Microsoft Access and Power BI'
 - **Origin:** Microsoft Access file.
 - **Content:** basic information on products, orders and other company details.
 - **Note:** Adventure Works is a fictitious company, and its database is well known to those who take courses based on Microsoft data sources.
+
+
+### 📊 Data context and dictionary
+
+After the initial project setup, issue #2 inventoried the available datasets and created the [data dictionary and business rules](docs/dicionario-de-dados.md). **Despite its #2 issue number, this work was executed after issues #15 through #23, which prepared the initial configuration, governance and Pull Request validation.**
+
+The consolidated context separates source type and reliability:
+
+| Source | Main files | Usage |
+|---|---|---|
+| Real | `pedidos_lt_1` through `pedidos_lt_5.xlsx`, `clientes.xlsx`, `populacao_2001_2018.xlsx`, `populacao_2019.xlsx` | May support decisions on volume, orders, active customers and repeat purchases, subject to the documented limitations |
+| Synthetic | `pedidos_complemento_SINTETICO.xlsx`, `itens_preco_custo_SINTETICO.xlsx` | Use only to test the model; it does not represent real operations |
+| Mixed | `indicadores_SIMULADOS.xlsx` | Combines real and synthetic data and must not be presented as operational evidence |
+
+The synthetic data adds discounts, shipping, deadlines, prices and costs to enable metric creation. The dictionary documents fields, relationships, business rules, indicators, reading precautions and items that still need validation. See the [issue #2 evidence report](docs/evidencia/issue-2.md) for the inventory and synthetic-data process.
 
 
 ### ⚙️ Development
@@ -211,6 +243,8 @@ Since I already work with Power BI daily, I decided to go a step beyond the cour
 
 
 ### 🔀 Issues and Pull Requests
+
+**Issue numbering and project chronology:** issue #2, titled _[Data] Inventory the database and create the data dictionary_, was carried out after issues #15 through #23. The latter issues prepared the project's initial setup, governance and Pull Request validation; the lower issue number does not indicate an earlier execution.
 
 Issues #19 and #20 established a standardized and automated Pull Request delivery process. Issue #19 introduced the evidence report template at `docs/evidencia/00-issue-TEMPLATE.md`. Issue #20 added the `.github/workflows/validate-pr.yml` workflow, which runs its validations when a PR is opened, updated, reopened, or edited.
 
