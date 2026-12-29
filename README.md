@@ -16,14 +16,18 @@
 
 O **Adventure Works** foi desenvolvido durante o curso **"Técnicas Avançadas de Power BI"**, ministrado por Karine Lago.
 
-O objetivo é demonstrar a conexão entre o Microsoft Access e o Power Query do Power BI e transformar os dados em informações úteis em formato de dashboard.
+O objetivo é demonstrar a integração de uma fonte consolidada com o Power Query do Power BI e transformar os dados em informações úteis em formato de dashboard.
 
 
 ### 🗂️ Fonte de dados
 
-- **Origem:** arquivo do Microsoft Access.
-- **Conteúdo:** informações básicas de produtos, pedidos e outros detalhes da empresa.
-- **Observação:** a Adventure Works é uma empresa fictícia, e sua base é muito conhecida por quem faz cursos que usam fontes de dados da Microsoft.
+A base atual do projeto é o [arquivo consolidado `adventure_works_simulado.xlsx`](data/adventure_works_simulado.xlsx). Ele reúne os dados antes distribuídos em arquivos separados em 9 abas relacionadas: dimensão de clientes, itens e estados, fatos de pedidos, preço/custo anual, população, clientes/itens anuais e indicadores anuais.
+
+- **Valor da entrega:** uma única fonte para Power BI e Tableau, com o modelo pronto para atualização e menos trabalho manual de integração.
+- **Conteúdo consolidado:** informações reais de pedidos e clientes, além de complementos sintéticos para descontos, frete, prazos, preços e custos.
+- **Observação:** os dados sintéticos ampliam o contexto de demonstração, mas não representam o desempenho operacional real da empresa.
+
+A mudança foi registrada na [evidência da issue #4](docs/evidencia/issue-4.md) e substitui a necessidade de manter os arquivos originais separados.
 
 
 ### 📊 Contexto e dicionário de dados
@@ -32,11 +36,11 @@ Após a configuração inicial do projeto, a issue #2 realizou o inventário das
 
 O contexto consolidado separa a origem e a confiabilidade das informações:
 
-| Origem | Arquivos principais | Uso |
+| Origem | Abas no workbook consolidado | Uso |
 |---|---|---|
-| Real | `pedidos_lt_1` a `pedidos_lt_5.xlsx`, `clientes.xlsx`, `populacao_2001_2018.xlsx`, `populacao_2019.xlsx` | Pode embasar decisões de volume, pedidos, clientes ativos e recompra, respeitando as limitações documentadas |
-| Sintético | `pedidos_complemento_SINTETICO.xlsx`, `itens_preco_custo_SINTETICO.xlsx` | Deve ser usado somente para testar o modelo; não representa a operação real |
-| Misto | `indicadores_SIMULADOS.xlsx` | Combina dados reais e sintéticos e não deve ser tratado como evidência operacional |
+| Real | `dClientes`, `dItem`, `dEstado`, `fPedidos`, `fPopulacao`, `fClienteAno` | Pode embasar decisões de volume, pedidos, clientes ativos e recompra, respeitando as limitações documentadas |
+| Sintético | Complementos de preço, custo, desconto, frete e prazo em `fPedidos` e `fPrecoCustoAno` | Deve ser usado somente para testar o modelo; não representa a operação real |
+| Misto | `fItemAno` e `fIndicadoresAno` | Combina dados reais e sintéticos e não deve ser tratado como evidência operacional |
 
 Os dados sintéticos complementam descontos, frete, prazos, preços e custos para viabilizar a criação das métricas. O dicionário documenta campos, relacionamentos, regras de negócio, indicadores, cuidados de leitura e pendências que ainda precisam ser validadas. Consulte o [relatório da issue #2](docs/evidencia/issue-2.md) para conhecer o processo de inventário e geração de dados sintéticos.
 
@@ -68,8 +72,8 @@ Os KPIs que usam preço, custo, desconto, frete, prazo ou data de envio dependem
 
 ### ⚙️ Desenvolvimento
 
-1. **Conexão:** realizada com a linguagem M no Power Query.
-2. **Tratamento:** não foram necessários ajustes consideráveis, pois os dados já vieram padronizados e de fácil compreensão.
+1. **Conexão:** `adventure_works_simulado.xlsx` conectado ao Power Query com linguagem M.
+2. **Tratamento:** os dados consolidados foram organizados em dimensões e fatos, reduzindo a integração manual.
 3. **Modelagem:** relacionamentos, medidas e colunas calculadas, com lógica de programação e fórmulas DAX.
 4. **Visualização:** dashboard mais harmônico e sustentável, com poucas ou praticamente nenhuma tabela, sem deixar de apresentar as informações importantes.
 
@@ -78,7 +82,7 @@ Os KPIs que usam preço, custo, desconto, frete, prazo ou data de envio dependem
  
 ```mermaid
 flowchart TD
-    A[("Microsoft Access")] --> B["Power Query<br/>Conexão com linguagem M"]
+    A[("Workbook consolidado<br/>adventure_works_simulado.xlsx")] --> B["Power Query<br/>Conexão com linguagem M"]
     B --> C["Modelagem<br/>Relacionamentos"]
     C --> D["DAX<br/>Medidas e colunas calculadas"]
     D --> E["Dashboard<br/>Homepage, botões, guias e visuais"]
@@ -98,7 +102,7 @@ flowchart TD
 
 ### 💼 Valor gerado e ganhos de negócio
  
-O projeto transforma os dados armazenados no Microsoft Access em uma visão visual e navegável, para apoiar a tomada de decisão. Aplicada em um cenário real, a solução pode gerar:
+O projeto transforma o workbook consolidado em uma visão visual e navegável, para apoiar a tomada de decisão. Aplicada em um cenário real, a solução pode gerar:
  
 | Valor gerado | Ganho de negócio potencial |
 |---|---|
@@ -117,7 +121,7 @@ O projeto transforma os dados armazenados no Microsoft Access em uma visão visu
 | Tecnologia | Finalidade |
 |---|---|
 | Power BI | Construção do dashboard |
-| Microsoft Access | Banco de dados |
+| Excel consolidado | Fonte única para Power BI e Tableau |
 | Linguagem M | Conexão dos dados no Power Query |
 | DAX | Medidas e colunas calculadas |
 | Unsplash | Imagens de uso gratuito |
@@ -136,7 +140,9 @@ Por já trabalhar com Power BI no dia a dia, resolvi ir um passo além do curso 
 
 **Ordem cronológica das issues:** a issue #2, intitulada _[Dados] Inventariar a base e criar o dicionário de dados_, foi executada depois das issues #15 a #23. Essas issues prepararam a configuração inicial, a governança e a validação dos Pull Requests; o número menor da issue #2 não representa uma execução anterior.
 
-As issues #2 e #3 estruturaram a evolução do conteúdo após a configuração inicial: a issue #2 criou o inventário e o dicionário de dados, enquanto a issue #3 consolidou as perguntas de negócio e as regras dos 13 KPIs no catálogo [docs/kpis.md](docs/kpis.md).
+As issues #2 e #3 estruturaram o conteúdo analítico: a issue #2 criou o inventário e o dicionário de dados, enquanto a issue #3 consolidou as perguntas de negócio e as regras dos 13 KPIs no catálogo [docs/kpis.md](docs/kpis.md).
+
+A issue #4 consolidou as bases em `adventure_works_simulado.xlsx`, preparando uma fonte única para Power BI e Tableau e reduzindo a manutenção associada à multiplicidade de arquivos. Consulte a [evidência da issue #4](docs/evidencia/issue-4.md).
 
 As issues #19 e #20 estabeleceram um processo padronizado e automatizado para entrega de Pull Requests. A issue #19 criou o modelo de relatório de evidências em `docs/evidencia/00-issue-TEMPLATE.md`. A issue #20 adicionou o workflow `.github/workflows/validate-pr.yml`, que executa as validações quando um PR é aberto, atualizado, reaberto ou editado.
 
@@ -178,14 +184,18 @@ Todo Pull Request deve seguir o [template de Pull Request](.github/PULL_REQUEST_
 
 **Adventure Works** was developed during the **"Advanced Power BI Techniques"** course, taught by Karine Lago.
 
-Its goal is to demonstrate the connection between Microsoft Access and Power BI's Power Query, and to turn the data into useful information in a dashboard.
+Its goal is to demonstrate the integration of a consolidated data source with Power BI Power Query and turn the data into useful dashboard information.
 
 
 ### 🗂️ Data source
 
-- **Origin:** Microsoft Access file.
-- **Content:** basic information on products, orders and other company details.
-- **Note:** Adventure Works is a fictitious company, and its database is well known to those who take courses based on Microsoft data sources.
+The project's current source is the [consolidated `adventure_works_simulado.xlsx` workbook](data/adventure_works_simulado.xlsx). It combines the previously separate files into 9 related sheets: customer, item and state dimensions, order facts, annual price/cost, population, annual customer/item facts and annual indicators.
+
+- **Delivery value:** one source for Power BI and Tableau, with a model ready for refresh and less manual integration work.
+- **Consolidated content:** real order and customer data, plus synthetic complements for discounts, freight, deadlines, prices and costs.
+- **Caution:** synthetic data improves the demonstration context but does not represent the company's real operational performance.
+
+This change is documented in the [issue #4 evidence report](docs/evidencia/issue-4.md) and removes the need to maintain the original source files separately.
 
 
 ### 📊 Data context and dictionary
@@ -194,11 +204,11 @@ After the initial project setup, issue #2 inventoried the available datasets and
 
 The consolidated context separates source type and reliability:
 
-| Source | Main files | Usage |
+| Source | Sheets in the consolidated workbook | Usage |
 |---|---|---|
-| Real | `pedidos_lt_1` through `pedidos_lt_5.xlsx`, `clientes.xlsx`, `populacao_2001_2018.xlsx`, `populacao_2019.xlsx` | May support decisions on volume, orders, active customers and repeat purchases, subject to the documented limitations |
-| Synthetic | `pedidos_complemento_SINTETICO.xlsx`, `itens_preco_custo_SINTETICO.xlsx` | Use only to test the model; it does not represent real operations |
-| Mixed | `indicadores_SIMULADOS.xlsx` | Combines real and synthetic data and must not be presented as operational evidence |
+| Real | `dClientes`, `dItem`, `dEstado`, `fPedidos`, `fPopulacao`, `fClienteAno` | May support decisions on volume, orders, active customers and repeat purchases, subject to the documented limitations |
+| Synthetic | Price, cost, discount, freight and deadline complements in `fPedidos` and `fPrecoCustoAno` | Use only to test the model; it does not represent real operations |
+| Mixed | `fItemAno` and `fIndicadoresAno` | Combines real and synthetic data and must not be presented as operational evidence |
 
 The synthetic data adds discounts, shipping, deadlines, prices and costs to enable metric creation. The dictionary documents fields, relationships, business rules, indicators, reading precautions and items that still need validation. See the [issue #2 evidence report](docs/evidencia/issue-2.md) for the inventory and synthetic-data process.
 
@@ -230,8 +240,8 @@ KPIs that use price, cost, discount, freight, deadline or shipment date depend o
 
 ### ⚙️ Development
 
-1. **Connection:** built with M language in Power Query.
-2. **Preparation:** no significant cleaning was required, as the data was already standardized and easy to understand.
+1. **Connection:** `adventure_works_simulado.xlsx` connected to Power Query with M language.
+2. **Preparation:** consolidated data organized into dimensions and facts, reducing manual integration.
 3. **Modeling:** relationships, measures and calculated columns, using programming logic and DAX formulas.
 4. **Visualization:** a more harmonious and sustainable dashboard, with few or almost no tables, while still presenting critical information.
 
@@ -240,7 +250,7 @@ KPIs that use price, cost, discount, freight, deadline or shipment date depend o
  
 ```mermaid
 flowchart TD
-    A[("Microsoft Access")] --> B["Power Query<br/>M language connection"]
+    A[("Consolidated workbook<br/>adventure_works_simulado.xlsx")] --> B["Power Query<br/>M language connection"]
     B --> C["Modeling<br/>Relationships"]
     C --> D["DAX<br/>Measures and calculated columns"]
     D --> E["Dashboard<br/>Homepage, buttons, guides and visuals"]
@@ -259,7 +269,7 @@ flowchart TD
 
 ### 💼 Value delivered and business gains
  
-The project turns the data stored in Microsoft Access into a visual, navigable view to support decision-making. Applied to a real scenario, the solution can deliver:
+The project turns the consolidated workbook into a visual, navigable view to support decision-making. Applied to a real scenario, the solution can deliver:
  
 | Value delivered | Potential business gain |
 |---|---|
@@ -278,7 +288,7 @@ The project turns the data stored in Microsoft Access into a visual, navigable v
 | Technology | Purpose |
 |---|---|
 | Power BI | Dashboard development |
-| Microsoft Access | Database |
+| Consolidated Excel workbook | Single source for Power BI and Tableau |
 | M language | Data connection in Power Query |
 | DAX | Measures and calculated columns |
 | Unsplash | Royalty-free images |
@@ -298,7 +308,9 @@ Since I already work with Power BI daily, I decided to go a step beyond the cour
 
 **Issue numbering and project chronology:** issue #2, titled _[Data] Inventory the database and create the data dictionary_, was carried out after issues #15 through #23. The latter issues prepared the project's initial setup, governance and Pull Request validation; the lower issue number does not indicate an earlier execution.
 
-Issues #2 and #3 shaped the project content evolution after the initial setup: issue #2 created the inventory and data dictionary, while issue #3 consolidated the business questions and rules for all 13 KPIs in the [docs/kpis.md](docs/kpis.md) catalogue.
+Issues #2 and #3 shaped the analytical content: issue #2 created the inventory and data dictionary, while issue #3 consolidated the business questions and rules for all 13 KPIs in the [docs/kpis.md](docs/kpis.md) catalogue.
+
+Issue #4 consolidated the datasets into `adventure_works_simulado.xlsx`, establishing one source for Power BI and Tableau and reducing maintenance caused by multiple files. See the [issue #4 evidence report](docs/evidencia/issue-4.md).
 
 Issues #19 and #20 established a standardized and automated Pull Request delivery process. Issue #19 introduced the evidence report template at `docs/evidencia/00-issue-TEMPLATE.md`. Issue #20 added the `.github/workflows/validate-pr.yml` workflow, which runs its validations when a PR is opened, updated, reopened, or edited.
 
