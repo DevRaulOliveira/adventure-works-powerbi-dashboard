@@ -65,14 +65,14 @@ jobs:
             }
           }
 
-          // Normaliza texto removendo acentos, deixando minúsculo e colapsando espaços
-          // Emojis e símbolos são simplesmente ignorados na busca com .includes()
+          // Normaliza texto removendo acentos, números de enumeração, símbolos e espaços extras
           function limparParaComparacao(texto) {
             return texto
               .normalize('NFD')
               .replace(/[\u0300-\u036f]/g, '')
               .toLowerCase()
-              .replace(/[*_`~]/g, '')
+              .replace(/[\p{P}\p{S}]/gu, ' ')
+              .replace(/\d+/g, ' ')
               .replace(/\s+/g, ' ')
               .trim();
           }
@@ -196,7 +196,7 @@ jobs:
             const secoesIssueObrigatorias = [
               { nome: 'Objetivo', termos: ['objetivo'], exigeCheckbox: false },
               { nome: 'Detalhamento da tarefa', termos: ['detalhamento da tarefa', 'detalhamento'], exigeCheckbox: false },
-              { nome: 'Tarefas', termos: ['tarefas', 'tarefa'], exigeCheckbox: true },
+              { nome: 'Tarefas', termos: ['tarefas'], exigeCheckbox: true },
               { nome: 'Critérios de aceite', termos: ['criterios de aceite'], exigeCheckbox: false },
               { nome: 'Riscos e impactos da entrega', termos: ['riscos e impactos'], exigeCheckbox: false },
             ];
