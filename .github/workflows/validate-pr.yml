@@ -27,7 +27,7 @@ jobs:
         with:
           node-version: '24'
 
-      - name: Executar validações (VAL-001 a VAL-007)
+      - name: Executar validações (VAL-001 a VAL-006)
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_REPOSITORY: ${{ github.repository }}
@@ -40,20 +40,11 @@ jobs:
           const problemas = [];
           let issueNumber = null;
 
-          const status = {
-            issueIdentificada: false,
-            tarefasConcluidas: false,
-            evidenciaEncontrada: false,
-            descricaoValidada: false,
-            capturasEncontradas: false,
-            imagensExistentes: false,
-          };
-
           function imprimirResultadoFinal() {
             if (problemas.length === 0) {
               console.log('VALIDAÇÃO APROVADA\n');
-              console.log('Issue identificada.');
-              console.log('Todas as tarefas concluídas.');
+              console.log('Issue identificada e estrutura validada.');
+              console.log('Tarefas e critérios de aceite concluídos.');
               console.log('Arquivo de evidências encontrado.');
               console.log('Descrição da implementação validada.');
               console.log('Capturas de tela encontradas.');
@@ -74,6 +65,65 @@ jobs:
             }
           }
 
+          // Remove emojis, símbolos decorativos e formatação Markdown nas extremidades do título
+          function normalizarTitulo(titulo) {
+            return titulo
+              .replace(/[*_`~]/g, '')
+              .replace(/^[\p{So}\p{Sk}\p{Sm}\p{Sc}\p{P}\s]+/gu, '')
+              .replace(/[\p{So}\p{Sk}\p{Sm}\p{Sc}\p{P}\s]+$/gu, '')
+              .replace(/\s+/g, ' ')
+              .trim();
+          }
+
+          function extrairSecao(markdown, tituloRegex) {
+            const lines = markdown.split(/\r?\n/);
+            let inside = false;
+            let currentLevel = 0;
+            const content = [];
+
+            for (const line of lines) {
+              const headingMatch = line.match(/^(#{1,6})\s+(.+)$/);
+              if (headingMatch) {
+                const level = headingMatch[1].length;
+                const title = normalizarTitulo(headingMatch[2]);
+                if (!inside && tituloRegex.test(title)) {
+                  inside = true;
+                  currentLevel = level;
+                  continue;
+                } else if (inside && level <= currentLevel) {
+                  break;
+                }
+              }
+              if (inside) {
+                content.push(line);
+              }
+            }
+            return content.join('\n');
+          }
+
+          function temConteudoReal(markdown) {
+            const limpo = markdown
+              .replace(/```[\s\S]*?```/g, '')
+              .replace(/<!--[\s\S]*?-->/g, '')
+              .replace(/\s+/g, '')
+              .trim();
+            return limpo.length > 0;
+          }
+
+          function extrairCheckboxes(markdown) {
+            const semCodigo = markdown.replace(/```[\s\S]*?```/g, '');
+            const regex = /^[ \t]*[-*+]\s+\[([ xX])\]\s+(.+)$/gm;
+            const itens = [];
+            let match;
+            while ((match = regex.exec(semCodigo)) !== null) {
+              itens.push({
+                marcada: match[1].toLowerCase() === 'x',
+                texto: match[2].trim(),
+              });
+            }
+            return itens;
+          }
+
           async function main() {
             const token = process.env.GITHUB_TOKEN;
             const repoFull = process.env.GITHUB_REPOSITORY || '';
@@ -85,10 +135,7 @@ jobs:
               return imprimirResultadoFinal();
             }
 
-            // ============================================================
             // VAL-001 — Identificação da Issue
-            // ============================================================
-            // Busca todas as ocorrências de "Closes #NUMERO" (case-insensitive)
             const closesRegex = /\bCloses\s+#(\d+)\b/gi;
             const matches = [];
             let m;
@@ -97,12 +144,10 @@ jobs:
             }
 
             const uniqueIssues = [...new Set(matches)];
-
             if (uniqueIssues.length === 0) {
               problemas.push('Nenhuma referência válida "Closes #NUMERO" encontrada no corpo do Pull Request.');
               return imprimirResultadoFinal();
             }
-
             if (uniqueIssues.length > 1) {
               problemas.push(
                 `Mais de uma Issue vinculada no PR (${uniqueIssues.map(n => '#' + n).join(', ')}). Informe exatamente uma Issue principal com "Closes #NUMERO".`
@@ -112,9 +157,7 @@ jobs:
 
             issueNumber = uniqueIssues[0];
 
-            // ============================================================
-            // VAL-002 — Consulta da Issue original via GitHub REST API
-            // ============================================================
+            // VAL-002 — Consulta da Issue via GitHub REST API
             const apiUrl = `https://api.github.com/repos/${owner}/${repo}/issues/${issueNumber}`;
             let issueData;
             try {
@@ -128,7 +171,7 @@ jobs:
               });
 
               if (!response.ok) {
-                problemas.push(`Não foi possível consultar a Issue #${issueNumber} no repositório ${owner}/${repo} (HTTP ${response.status}).`);
+                problemas.push(`Não foi possível consultar a Issue #${issueNumber} (HTTP ${response.status}).`);
                 return imprimirResultadoFinal();
               }
 
@@ -138,93 +181,48 @@ jobs:
               return imprimirResultadoFinal();
             }
 
-            // Verifica se o identificador corresponde a uma Issue e não a um Pull Request
             if (issueData.pull_request) {
               problemas.push(`A referência #${issueNumber} corresponde a um Pull Request, e não a uma Issue.`);
               return imprimirResultadoFinal();
             }
 
-            status.issueIdentificada = true;
             const issueBody = issueData.body || '';
 
-            // ============================================================
-            // VAL-003 — Validação das tarefas e critérios de aceite
-            // ============================================================
-            // Captura checklists Markdown em qualquer nível de indentação (listas aninhadas)
-            // Suporta "-", "*" ou "+" como marcadores
-            const checklistRegex = /^[ \t]*[-*+]\s+\[([ xX])\]\s+(.*)$/gm;
-            const tarefasEncontradas = [];
-            const tarefasPendentes = [];
+            // VAL-003 — Estrutura e checklists flexíveis da Issue
+            const secoesIssueObrigatorias = [
+              { chave: 'objetivo', nome: 'Objetivo', regex: /^objetivo$/i, checklist: false },
+              { chave: 'detalhamento', nome: 'Detalhamento da tarefa', regex: /^detalhamento\s+da\s+tarefa$/i, checklist: false },
+              { chave: 'tarefas', nome: 'Tarefas', regex: /^tarefas$/i, checklist: true },
+              { chave: 'criterios', nome: 'Critérios de aceite', regex: /^crit[eé]rios\s+de\s+aceite$/i, checklist: true },
+              { chave: 'riscos', nome: 'Riscos e impactos da entrega', regex: /^riscos\s+e\s+impactos(\s+da\s+entrega)?$/i, checklist: false },
+            ];
 
-            // Remove blocos de código para evitar falsos positivos
-            const issueBodySemCodigo = issueBody.replace(/```[\s\S]*?```/g, '');
+            for (const secao of secoesIssueObrigatorias) {
+              const conteudo = extrairSecao(issueBody, secao.regex);
 
-            let taskMatch;
-            while ((taskMatch = checklistRegex.exec(issueBodySemCodigo)) !== null) {
-              const marcada = taskMatch[1].toLowerCase() === 'x';
-              const texto = taskMatch[2].trim();
-              tarefasEncontradas.push({ marcada, texto });
-              if (!marcada) {
-                tarefasPendentes.push(texto);
+              if (!temConteudoReal(conteudo)) {
+                problemas.push(`Issue #${issueNumber}: seção obrigatória "${secao.nome}" ausente ou sem conteúdo.`);
+                continue;
               }
-            }
 
-            // Verifica também se existem seções "Tarefas" e "Critérios de aceite" com checklists
-            function extrairSecao(markdown, tituloRegex) {
-              const lines = markdown.split(/\r?\n/);
-              let inside = false;
-              let currentLevel = 0;
-              const content = [];
+              if (secao.checklist) {
+                const itens = extrairCheckboxes(conteudo);
+                if (itens.length === 0) {
+                  problemas.push(`Issue #${issueNumber}: seção "${secao.nome}" deve conter ao menos um checkbox (- [ ] ou - [x]).`);
+                  continue;
+                }
 
-              for (const line of lines) {
-                const headingMatch = line.match(/^(#{1,6})\s+(.+)$/);
-                if (headingMatch) {
-                  const level = headingMatch[1].length;
-                  const title = headingMatch[2].trim();
-                  if (!inside && tituloRegex.test(title)) {
-                    inside = true;
-                    currentLevel = level;
-                    continue;
-                  } else if (inside && level <= currentLevel) {
-                    break;
+                const pendentes = itens.filter(i => !i.marcada);
+                if (pendentes.length > 0) {
+                  problemas.push(`Issue #${issueNumber}: existem ${pendentes.length} checkbox(es) pendente(s) em "${secao.nome}":`);
+                  for (const p of pendentes) {
+                    problemas.push(`  [Pendente] ${p.texto}`);
                   }
                 }
-                if (inside) {
-                  content.push(line);
-                }
-              }
-              return content.join('\n');
-            }
-
-            const secaoTarefas = extrairSecao(issueBodySemCodigo, /^tarefas\b/i);
-            const secaoCriterios = extrairSecao(issueBodySemCodigo, /^crit[eé]rios\s+de\s+aceite\b/i);
-
-            const checklistLocalRegex = /^[ \t]*[-*+]\s+\[([ xX])\]\s+(.*)$/gm;
-
-            if (tarefasEncontradas.length === 0) {
-              problemas.push(`A Issue #${issueNumber} não possui checklists (tarefas/critérios de aceite) válidas.`);
-            } else {
-              if (!secaoTarefas || !checklistLocalRegex.test(secaoTarefas)) {
-                problemas.push(`A Issue #${issueNumber} não possui tarefas válidas na seção "Tarefas".`);
-              }
-              checklistLocalRegex.lastIndex = 0;
-              if (!secaoCriterios || !checklistLocalRegex.test(secaoCriterios)) {
-                problemas.push(`A Issue #${issueNumber} não possui checklists válidas na seção "Critérios de aceite".`);
-              }
-
-              if (tarefasPendentes.length > 0) {
-                problemas.push(`Existem ${tarefasPendentes.length} tarefa(s)/critério(s) pendente(s) na Issue #${issueNumber}:`);
-                for (const t of tarefasPendentes) {
-                  problemas.push(`  [Pendente] ${t}`);
-                }
-              } else {
-                status.tarefasConcluidas = true;
               }
             }
 
-            // ============================================================
             // VAL-004 — Existência do arquivo de evidências
-            // ============================================================
             const evidenciaRelPath = path.posix.join('docs', 'evidencia', `issue-${issueNumber}.md`);
             const evidenciaFullPath = path.resolve(process.cwd(), evidenciaRelPath);
 
@@ -233,13 +231,10 @@ jobs:
               return imprimirResultadoFinal();
             }
 
-            status.evidenciaEncontrada = true;
             const evidenciaContent = fs.readFileSync(evidenciaFullPath, 'utf8');
             const evidenciaDir = path.dirname(evidenciaFullPath);
 
-            // ============================================================
-            // VAL-005 — Validação do conteúdo do arquivo de evidências
-            // ============================================================
+            // VAL-005 — Seções obrigatórias da evidência
             const secoesObrigatorias = [
               { nome: 'Identificação', regex: /^(\d+\.?\s*)?identifica[cç][aã]o\b/i },
               { nome: 'Descrição da implementação', regex: /^(\d+\.?\s*)?descri[cç][aã]o\s+da\s+implementa[cç][aã]o\b/i },
@@ -249,36 +244,18 @@ jobs:
               { nome: 'Resultado final', regex: /^(\d+\.?\s*)?resultado\s+final\b/i },
             ];
 
-            let todasSecoesValidas = true;
-
             for (const secao of secoesObrigatorias) {
               const conteudoSecao = extrairSecao(evidenciaContent, secao.regex);
-              // Remove comentários HTML e espaços em branco para validar conteúdo real
-              const conteudoLimpo = conteudoSecao
-                .replace(/<!--[\s\S]*?-->/g, '')
-                .replace(/\s+/g, '')
-                .trim();
-
-              if (!conteudoSecao || conteudoLimpo.length === 0) {
+              if (!temConteudoReal(conteudoSecao)) {
                 problemas.push(`A seção obrigatória "${secao.nome}" está ausente ou sem conteúdo em ${evidenciaRelPath}.`);
-                todasSecoesValidas = false;
               }
             }
 
-            if (todasSecoesValidas) {
-              status.descricaoValidada = true;
-            }
-
-            // ============================================================
-            // VAL-006 — Validação das capturas de tela
-            // ============================================================
+            // VAL-006 — Capturas de tela em docs/evidencia/
+            const evidenciaSemCodigo = evidenciaContent.replace(/```[\s\S]*?```/g, '');
             const imgRegex = /!\[[^\]]*\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g;
             const imagensRef = [];
             let imgMatch;
-
-            // Remove blocos de código do arquivo de evidência antes de procurar imagens
-            const evidenciaSemCodigo = evidenciaContent.replace(/```[\s\S]*?```/g, '');
-
             while ((imgMatch = imgRegex.exec(evidenciaSemCodigo)) !== null) {
               imagensRef.push(imgMatch[1].trim());
             }
@@ -286,39 +263,21 @@ jobs:
             if (imagensRef.length === 0) {
               problemas.push(`Nenhuma captura de tela (imagem Markdown) encontrada em ${evidenciaRelPath}.`);
             } else {
-              status.capturasEncontradas = true;
-              const repoRoot = path.resolve(process.cwd());
-              const allowedBaseDir = path.resolve(repoRoot, 'docs', 'evidencia');
-              let todasImagensOk = true;
-
+              const allowedBaseDir = path.resolve(process.cwd(), 'docs', 'evidencia');
               for (const rawImgPath of imagensRef) {
-                // Rejeita imagens externas (http://, https://, data:, //)
                 if (/^(https?:)?\/\//i.test(rawImgPath) || /^data:/i.test(rawImgPath)) {
                   problemas.push(`Imagem externa não permitida em ${evidenciaRelPath}: ${rawImgPath}`);
-                  todasImagensOk = false;
                   continue;
                 }
-
-                // Resolve o caminho relativo ao diretório do arquivo de evidências
                 const resolvedImgPath = path.resolve(evidenciaDir, rawImgPath);
-
-                // Bloqueia path traversal / caminhos fora de docs/evidencia/
                 const relativeToAllowed = path.relative(allowedBaseDir, resolvedImgPath);
                 if (relativeToAllowed.startsWith('..') || path.isAbsolute(relativeToAllowed)) {
-                  problemas.push(`Caminho de imagem fora do diretório permitido (docs/evidencia/): ${rawImgPath}`);
-                  todasImagensOk = false;
+                  problemas.push(`Caminho de imagem fora de docs/evidencia/: ${rawImgPath}`);
                   continue;
                 }
-
-                // Verifica existência física do arquivo
                 if (!fs.existsSync(resolvedImgPath) || !fs.statSync(resolvedImgPath).isFile()) {
-                  problemas.push(`Arquivo de imagem referenciado não existe no repositório: ${rawImgPath}`);
-                  todasImagensOk = false;
+                  problemas.push(`Arquivo de imagem não existe no repositório: ${rawImgPath}`);
                 }
-              }
-
-              if (todasImagensOk) {
-                status.imagensExistentes = true;
               }
             }
 

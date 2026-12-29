@@ -1,38 +1,21 @@
-1. Issue relacionada
+## 1. Issue relacionada
+Closes #NUMERO
 
-    Campo para informar a Issue implementada.
-    Referência obrigatória utilizando Closes #NUMERO.
-    Orientação para utilização de uma Issue principal por Pull Request.
+## 2. Resumo da implementação
+<!-- Descreva resumidamente as alterações realizadas -->
 
-2. Resumo da implementação
+## 3. Arquivo de evidências
+`docs/evidencia/issue-NUMERO.md`
 
-Campo destinado à descrição resumida das alterações realizadas.
+## 4. Checklist de entrega
+- [ ] Implementação realizada
+- [ ] Testes executados
+- [ ] Arquivo de evidências criado e revisado
+- [ ] Capturas de tela adicionadas e verificadas
 
-3. Arquivo de evidências
+## 5. Testes realizados
+<!-- Descreva os testes executados e seus resultados -->
 
-Informar o caminho esperado:
-
-docs/evidencia/issue-NUMERO.md
-
-4. Checklist de entrega
-
-Deverá conter:
-
-    Implementação realizada.
-    Testes executados.
-    Arquivo de evidências criado.
-    Descrição da implementaçãogit  preenchida.
-    Capturas de tela adicionadas.
-    Imagens verificadas.
-
-5. Testes realizados
-
-Campo destinado à descrição dos testes executados e seus resultados.
-
-6. Declaração de conclusão
-
-Deverá conter:
-
-    Confirmo que a implementação atende aos critérios de aceite.
-    Confirmo que as evidências correspondem à implementação.
-    Confirmo que a documentação está completa.
+## 6. Declaração de conclusão
+- [ ] Confirmo que a implementação atende aos critérios de aceite da Issue
+- [ ] Confirmo que as evidências correspondem à implementação e à documentação
