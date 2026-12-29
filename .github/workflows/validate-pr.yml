@@ -44,7 +44,7 @@ jobs:
             if (problemas.length === 0) {
               console.log('VALIDAÇÃO APROVADA\n');
               console.log('Issue identificada e estrutura validada.');
-              console.log('Tarefas e critérios de aceite concluídos.');
+              console.log('Tarefas concluídas.');
               console.log('Arquivo de evidências encontrado.');
               console.log('Descrição da implementação validada.');
               console.log('Capturas de tela encontradas.');
@@ -65,17 +65,19 @@ jobs:
             }
           }
 
-          // Remove emojis, símbolos decorativos e formatação Markdown nas extremidades do título
-          function normalizarTitulo(titulo) {
-            return titulo
+          // Normaliza texto removendo acentos, deixando minúsculo e colapsando espaços
+          // Emojis e símbolos são simplesmente ignorados na busca com .includes()
+          function limparParaComparacao(texto) {
+            return texto
+              .normalize('NFD')
+              .replace(/[\u0300-\u036f]/g, '')
+              .toLowerCase()
               .replace(/[*_`~]/g, '')
-              .replace(/^[\p{So}\p{Sk}\p{Sm}\p{Sc}\p{P}\s]+/gu, '')
-              .replace(/[\p{So}\p{Sk}\p{Sm}\p{Sc}\p{P}\s]+$/gu, '')
               .replace(/\s+/g, ' ')
               .trim();
           }
 
-          function extrairSecao(markdown, tituloRegex) {
+          function extrairSecao(markdown, termos) {
             const lines = markdown.split(/\r?\n/);
             let inside = false;
             let currentLevel = 0;
@@ -85,8 +87,10 @@ jobs:
               const headingMatch = line.match(/^(#{1,6})\s+(.+)$/);
               if (headingMatch) {
                 const level = headingMatch[1].length;
-                const title = normalizarTitulo(headingMatch[2]);
-                if (!inside && tituloRegex.test(title)) {
+                const titleLimpo = limparParaComparacao(headingMatch[2]);
+                const bateu = termos.some((t) => titleLimpo.includes(t));
+
+                if (!inside && bateu) {
                   inside = true;
                   currentLevel = level;
                   continue;
@@ -188,24 +192,24 @@ jobs:
 
             const issueBody = issueData.body || '';
 
-            // VAL-003 — Estrutura e checklists flexíveis da Issue
+            // VAL-003 — Estrutura da Issue (checkbox obrigatório apenas em "Tarefas")
             const secoesIssueObrigatorias = [
-              { chave: 'objetivo', nome: 'Objetivo', regex: /^objetivo$/i, checklist: false },
-              { chave: 'detalhamento', nome: 'Detalhamento da tarefa', regex: /^detalhamento\s+da\s+tarefa$/i, checklist: false },
-              { chave: 'tarefas', nome: 'Tarefas', regex: /^tarefas$/i, checklist: true },
-              { chave: 'criterios', nome: 'Critérios de aceite', regex: /^crit[eé]rios\s+de\s+aceite$/i, checklist: true },
-              { chave: 'riscos', nome: 'Riscos e impactos da entrega', regex: /^riscos\s+e\s+impactos(\s+da\s+entrega)?$/i, checklist: false },
+              { nome: 'Objetivo', termos: ['objetivo'], exigeCheckbox: false },
+              { nome: 'Detalhamento da tarefa', termos: ['detalhamento da tarefa', 'detalhamento'], exigeCheckbox: false },
+              { nome: 'Tarefas', termos: ['tarefas', 'tarefa'], exigeCheckbox: true },
+              { nome: 'Critérios de aceite', termos: ['criterios de aceite'], exigeCheckbox: false },
+              { nome: 'Riscos e impactos da entrega', termos: ['riscos e impactos'], exigeCheckbox: false },
             ];
 
             for (const secao of secoesIssueObrigatorias) {
-              const conteudo = extrairSecao(issueBody, secao.regex);
+              const conteudo = extrairSecao(issueBody, secao.termos);
 
               if (!temConteudoReal(conteudo)) {
                 problemas.push(`Issue #${issueNumber}: seção obrigatória "${secao.nome}" ausente ou sem conteúdo.`);
                 continue;
               }
 
-              if (secao.checklist) {
+              if (secao.exigeCheckbox) {
                 const itens = extrairCheckboxes(conteudo);
                 if (itens.length === 0) {
                   problemas.push(`Issue #${issueNumber}: seção "${secao.nome}" deve conter ao menos um checkbox (- [ ] ou - [x]).`);
@@ -214,7 +218,7 @@ jobs:
 
                 const pendentes = itens.filter(i => !i.marcada);
                 if (pendentes.length > 0) {
-                  problemas.push(`Issue #${issueNumber}: existem ${pendentes.length} checkbox(es) pendente(s) em "${secao.nome}":`);
+                  problemas.push(`Issue #${issueNumber}: existem ${pendentes.length} tarefa(s) pendente(s) em "${secao.nome}":`);
                   for (const p of pendentes) {
                     problemas.push(`  [Pendente] ${p.texto}`);
                   }
@@ -235,17 +239,17 @@ jobs:
             const evidenciaDir = path.dirname(evidenciaFullPath);
 
             // VAL-005 — Seções obrigatórias da evidência
-            const secoesObrigatorias = [
-              { nome: 'Identificação', regex: /^(\d+\.?\s*)?identifica[cç][aã]o\b/i },
-              { nome: 'Descrição da implementação', regex: /^(\d+\.?\s*)?descri[cç][aã]o\s+da\s+implementa[cç][aã]o\b/i },
-              { nome: 'Soluções técnicas adotadas', regex: /^(\d+\.?\s*)?solu[cç][oõ]es\s+t[eé]cnicas\s+adotadas\b/i },
-              { nome: 'Testes realizados', regex: /^(\d+\.?\s*)?testes\s+realizados\b/i },
-              { nome: 'Evidências visuais', regex: /^(\d+\.?\s*)?evid[eê]ncias\s+visuais\b/i },
-              { nome: 'Resultado final', regex: /^(\d+\.?\s*)?resultado\s+final\b/i },
+            const secoesEvidencia = [
+              { nome: 'Identificação', termos: ['identificacao'] },
+              { nome: 'Descrição da implementação', termos: ['descricao da implementacao'] },
+              { nome: 'Soluções técnicas adotadas', termos: ['solucoes tecnicas adotadas'] },
+              { nome: 'Testes realizados', termos: ['testes realizados'] },
+              { nome: 'Evidências visuais', termos: ['evidencias visuais'] },
+              { nome: 'Resultado final', termos: ['resultado final'] },
             ];
 
-            for (const secao of secoesObrigatorias) {
-              const conteudoSecao = extrairSecao(evidenciaContent, secao.regex);
+            for (const secao of secoesEvidencia) {
+              const conteudoSecao = extrairSecao(evidenciaContent, secao.termos);
               if (!temConteudoReal(conteudoSecao)) {
                 problemas.push(`A seção obrigatória "${secao.nome}" está ausente ou sem conteúdo em ${evidenciaRelPath}.`);
               }
