@@ -144,9 +144,4 @@ A experiência diária com Power BI motivou a aplicação de um design mais elab
 | Definição dos indicadores | Catálogo com 13 KPIs | ✅ Concluído |
 | Consolidação da fonte | Workbook único para Power BI e Tableau | ✅ Concluído |
 
-### Próximos passos
-
-- [ ] Expansão da estrutura do projeto para multiplataformas.
-
-
 [⬆️ Voltar ao topo](#topo)
