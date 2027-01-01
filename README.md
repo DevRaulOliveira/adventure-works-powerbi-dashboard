@@ -13,7 +13,7 @@ O **Adventure Works** é um projeto de Business Intelligence que integra uma fon
 
 ## 🗂️ Fonte de dados
 
-A base atual do projeto é o [arquivo consolidado `adventure_works_simulado.xlsx`](data/adventure_works_simulado.xlsx). Ele reúne, em 9 abas relacionadas, os dados antes distribuídos em arquivos separados: dimensões de clientes, itens e estados; fatos de pedidos, preço/custo anual, população, clientes/itens anuais e indicadores anuais.
+A base atual do projeto é o [adventure_works_simulado.xlsx](data/adventure_works_simulado.xlsx). Ele reúne, em 9 abas relacionadas, os dados antes distribuídos em arquivos separados: dimensões de clientes, itens e estados; fatos de pedidos, preço/custo anual, população, clientes/itens anuais e indicadores anuais.
 
 - **Valor da entrega:** fonte única para Power BI e Tableau, com o modelo pronto para atualização e menos trabalho manual de integração.
 - **Conteúdo consolidado:** informações reais de pedidos e clientes, além de complementos sintéticos para descontos, frete, prazos, preços e custos.
