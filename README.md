@@ -2,7 +2,7 @@
 
 # Adventure Works
 
-<img width="1790" height="870" alt="Dashboard Adventure Works" src="https://github.com/user-attachments/assets/f0ce0797-f2f0-4e3d-b127-216225b2fe8c" />
+<img width="1455" height="820" alt="Painel de performance Comercial & KPI de Vendas" src="https://github.com/user-attachments/assets/835bbda3-88d4-42f9-87ae-1bf2389097da" />
 
 ---
 
