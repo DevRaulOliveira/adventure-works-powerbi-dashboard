@@ -18,12 +18,12 @@ colunas_pedidos ={
     , 'Ano': 'ano'
     , 'Preço unit.': 'preco_unitario'
     , 'Custo unit.': 'custo_unitario'
-    , 'Desconto %': 'desconto'
+    , 'Desconto %': 'indice_desconto'
     , 'Frete': 'frete'
     , 'Prazo': 'prazo'
     , 'Envio': 'envio'
     , 'Receita bruta': 'receita_bruta'
-    , 'Desconto R$': 'desconto'
+    , 'Desconto R$': 'valor_desconto'
     , 'Receita líquida': 'receita_liquida'
     , 'Custo total': 'custo_total'
     , 'Dias até envio': 'lead_time'
@@ -80,13 +80,28 @@ def contagem_unicos_por_grupo(df, grupo, coluna):
 def media(df, coluna):
     return (df[coluna].sum())/(df[coluna].count())
 
+def agrupa_dados(df, grupo, coluna_valor):
+    return df.groupby(grupo)[coluna_valor]
+
+def total_por_periodo(df, grupo, coluna_valor):
+    return df.groupby(grupo.to_period("M"))[coluna_valor].sum()
+
+def total_acumulado(coluna_valor):
+    return coluna_valor.cumsum() / coluna_valor.sum() * 100
+
+def crescimento_mensal(total_mensal):
+    return total_mensal.pct_change() * 100
+
+
+# Indicadores de valor
+
 total_receita_liq = calcular_total(df_pedidos,"receita_liquida")
 
 total_custo = calcular_total(df_pedidos,'custo_total')
 
 total_pedidos = contagem_unicos(df_pedidos,'pedido')
 
-med_ticket = round(media(df_pedidos,'lead_time'))
+med_ticket = round(calcular_total(df_indicadoresanuais, 'ticket_medio')/contagem(df_indicadoresanuais, 'ticket_medio'),2) # Revisar
 
 med_lead_time = round(calcular_total(df_indicadoresanuais,'indice_lead_time')/contagem(df_indicadoresanuais,'indice_lead_time'))
 
@@ -96,74 +111,44 @@ margem_bruta = calcular_total(df_pedidos, 'receita_bruta')-calcular_total(df_ped
 
 indice_margem_bruta = round((margem_bruta/ calcular_total(df_pedidos, 'receita_bruta')* 100), 4)
 
-# venda_por_item = contagem_unicos_por_grupo(df_pedidos,'id_item','quantidade')
 
 
-print(indice_margem_bruta)
 
 
-'''
+# Dados tabelados
 
-med_ticket = round(float(ticket_medio.sum())/(ticket_medio.count()), 2)
+# 1 - Variedade de itens vendidos mês a mês.
+vendas_item_dif_periodo = contagem_unicos_por_grupo(df_pedidos, dt_pedido, 'id_item') #Variedade de itens vendidos por dia
 
+# 2 - Quantidade de produtos vendidos mensalmente
+quantidade_venda_mensal = total_por_periodo(df_pedidos, dt_pedido, 'quantidade')
 
-vendas_por_item = pedido.groupby(item).nunique()
+ # 3 - Tabela de evolução de parâmetros com base no mês anterior, utilizando como referencia a data de faturamento
+evo_mensal_dados = ['receita_liquida', 'custo_total', 'receita_bruta', 'pedido']
 
-indice_margem = round(((margem_bruta/receita_bruta.sum()) * 100),2)
-
-
-# Crescimento mensal receita liquida & Custo total
-cresc_mensal_receita_liquida = (
-    df_pedidos.groupby(dat_fat.dt.to_period("M"))
-    ["Receita líquida"]
-    .sum()
-    .asfreq("M", fill_value=0)
+evo_mensal = ( # Utilizando como referencia a data de faturamento
+    total_por_periodo(df_pedidos, dt_faturamento, evo_mensal_dados)
+    .resample("M")
     .pct_change() * 100
 )
 
-cresc_mensal_custo_total = (
-    df_pedidos.groupby([dat_fat.dt.to_period("M")])["Custo total"]
-    .sum()
-    .asfreq("M", fill_value=0)
-    .pct_change() * 100
-)
+# 4 - Curva ABC com definição de itens em suas respectivas faixas
 
-# Crecimento mensal pedidos
-evolucao_mensal_pedidos = (
-    df_pedidos.groupby(dat_ped.dt.to_period("M"))
-    [["Pedido"]]
-    .nunique()
-    .asfreq("M", fill_value=0)
-    .pct_change() * 100
-)
-
-cresc_mensal_saida_produto = (
-    df_pedidos.groupby([dat_ped.dt.to_period("M"), "Cód. Item"])["Quantidade"]
-    .sum()
-    .unstack(fill_value=0)
-    .asfreq("M", fill_value=0)
-)
-
-monitoramento_curva_abc = ( #Representativade por item na receita líquida
-    df_pedidos.groupby("Cód. Item")["Receita líquida"]
+curva_abc = ( # 1- Fundação uma linha por item de forma ordenada
+    agrupa_dados(df_pedidos, 'id_item', 'receita_liquida')
     .sum()
     .sort_values(ascending=False)
-    .to_frame("Receita líquida")
-
+    .to_frame('receita_liquida')
 )
 
-monitoramento_curva_abc["% Acumulado"] = (
-    monitoramento_curva_abc["Receita líquida"].cumsum() / monitoramento_curva_abc["Receita líquida"].sum() * 100
+# 4.1. Etapa que gera o valor acumulado com base no anterior, usando como referencia a tabela
+curva_abc['% acumulado'] = total_acumulado(curva_abc['receita_liquida'])
+
+# 4.2. Classificação dos itens com base no valor acumulado
+curva_abc['classe'] = pd.cut(
+    curva_abc['% acumulado'],
+    bins=[0, 80, 95, float('inf')]
+    , labels=['A','B', 'C']
 )
 
-monitoramento_curva_abc["Classe"] = pd.cut(
-    monitoramento_curva_abc["% Acumulado"],
-    bins=[0, 80, 95, float("inf")],
-    labels=["A", "B", "C"],
-)
-
-
-'''
-
-
-
+print(curva_abc)
