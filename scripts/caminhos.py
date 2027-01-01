@@ -6,6 +6,7 @@ RAIZ = Path(__file__).resolve().parent.parent
 DADOS = RAIZ / "data"
 DADOS_BRUTOS = DADOS / "raw" 
 DADOS_PROCESSADOS = DADOS / "processed"
+ARQUIVO_VENDAS = DADOS_BRUTOS / "vendas_adventure_works.xlsx"
 
 
 if __name__=="__main__":
@@ -18,6 +19,6 @@ if __name__=="__main__":
         status= "OK" if pasta.is_dir() else "NÃO ENCONTRADA"
         print(f"{nome:15} {status:15} {pasta}")
 
-    print("\nArquivos CSV em Dados Brutos:")
+    print("\nArquivos XLSX em Dados Brutos:")
     for arquivo in sorted(DADOS_BRUTOS.glob("*.xlsx")):
         print(" -", arquivo.name)

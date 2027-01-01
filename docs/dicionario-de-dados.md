@@ -1,6 +1,6 @@
 # Vendas: dicionário de dados e regras de negócio
  
-Versão de 24/12/2026
+Versão de 01/01/2027. Os indicadores e o que o código calcula estão em [kpis.md](kpis.md).
  
 ## Como usar este guia
  
@@ -12,7 +12,39 @@ Versão de 24/12/2026
 | Sintético | Gerado artificialmente, sem relação com a operação | Não |
 | Misto | Calculado com dados reais e sintéticos | Não |
  
+## Arquivo usado pelo projeto
+
+O código lê a aba `fPedidos` de `data/raw/vendas_adventure_works.xlsx` e renomeia as colunas. As datas aceitam também o número serial do Excel.
+
+| Coluna na planilha | Nome no código | Origem | Descrição |
+| --- | --- | --- | --- |
+| Pedido | `pedido` | Real | Chave do pedido |
+| ID Cliente | `id_cliente` | Real | Comprador; ver a observação abaixo |
+| Data Pedido | `data_pedido` | Real | Data do pedido |
+| Data Faturamento | `data_faturamento` | Real | Data do faturamento |
+| Cód. Item | `id_item` | Real | Item vendido |
+| Quantidade | `quantidade` | Real | Unidades |
+| Pais | `pais` | Real | Significado a confirmar |
+| Ano | `ano` | Real | Ano da Data Pedido |
+| Preço unit. | `preco_unitario` | Sintético | Preço no ano |
+| Custo unit. | `custo_unitario` | Sintético | Custo no ano |
+| Desconto % | `indice_desconto` | Sintético | Percentual de desconto |
+| Frete | `frete` | Sintético | Custo de frete |
+| Prazo | `prazo` | Sintético | Prazo prometido |
+| Envio | `envio` | Sintético | Data de envio |
+| Receita bruta | `receita_bruta` | Misto | Quantidade × preço |
+| Desconto R$ | `valor_desconto` | Misto | Receita bruta × desconto |
+| Receita líquida | `receita_liquida` | Misto | Receita bruta − desconto |
+| Custo total | `custo_total` | Misto | Quantidade × custo |
+| Dias até envio | `lead_time` | Misto | Envio − Data Pedido |
+| Prazo vencido | `prazo_vencido` | Sintético | Indicador 0/1 |
+| No prazo | `no_prazo` | Sintético | Indicador 0/1 |
+
+**A confirmar:** o código espera a coluna `ID Cliente` em `fPedidos`. Este dicionário chama o comprador dos pedidos de `Cód. Cliente` e reserva `ID Cliente` para o cadastro, cujos códigos não coincidem.
+
 ## Fontes e relacionamentos
+
+Arquivos que deram origem à base. O código atual não os lê diretamente.
  
 ```mermaid
 flowchart LR
@@ -105,7 +137,7 @@ Clientes e População não têm ligação com os pedidos.
  
 ## Regras de negócio
  
-As regras abaixo são a proposta usada nos cálculos. O responsável pelo negócio precisa validá-las antes de se tornarem oficiais.
+As regras abaixo são a proposta de negócio. O código ainda não segue todas (ver [kpis.md](kpis.md#divergências-entre-o-código-e-as-regras)). O responsável pelo negócio precisa validá-las antes de se tornarem oficiais.
  
 | ID | Tema | Regra |
 | --- | --- | --- |
@@ -125,32 +157,9 @@ As regras abaixo são a proposta usada nos cálculos. O responsável pelo negóc
 | RN14 | Privacidade | Nome e CEP de clientes ficam restritos a quem precisa deles |
  
 ## Indicadores
- 
-Os valores cobrem 2010 a julho de 2017, salvo indicação. Só as linhas de origem Real servem para decisão.
- 
-| P | Indicador | Fórmula | Decisão que apoia | Valor de referência | Origem |
-| --- | --- | --- | --- | --- | --- |
-| 1 | Receita líquida | Soma de quantidade × preço × (1 − desconto) | Acompanhar o desempenho | R$ 2.842.797 | Misto |
-| 1 | Crescimento da receita | (Atual − anterior) ÷ anterior | Reagir a queda ou aceleração | +44,3% (2016 sobre 2015) | Misto |
-| 1 | Margem bruta % | (Receita − custo) ÷ receita | Priorizar o que é rentável | 37,7% | Misto |
-| 1 | Pedidos | Contagem distinta de pedidos | Acompanhar a demanda | 4.995 | Real |
-| 1 | Ticket médio | Receita ÷ pedidos | Avaliar venda cruzada | R$ 569,13 | Misto |
-| 1 | Entrega no prazo % | Enviados no prazo ÷ pedidos com prazo vencido | Atacar gargalos logísticos | 92,1% | Sintético |
-| 2 | Tempo médio até o envio | Média de (envio − pedido), em dias | Melhorar o processo | 4,80 dias | Misto |
-| 2 | Desconto médio ponderado | Descontos ÷ receita bruta | Revisar a política comercial | 4,2% | Misto |
-| 2 | Clientes ativos | Clientes distintos com pedido | Avaliar a base | 100 | Real |
-| 2 | Taxa de recompra | Clientes com 2+ pedidos ÷ clientes ativos | Orientar retenção | 100% (97% a 100% por ano) | Real |
-| 2 | Concentração Top 10 | Receita do Top 10 ÷ receita total | Medir dependência do portfólio | 3,2% | Misto |
-| 3 | Itens por pedido | Unidades ÷ pedidos | Avaliar combinações de produtos | 4,34 | Real |
-| 3 | Frete sobre receita | Frete ÷ receita líquida | Controlar custo logístico | 9,5% | Misto |
- 
-**Cuidados de leitura**
- 
-- Com um item por pedido, ticket médio e itens por pedido não medem venda cruzada nem combinação de produtos.
-- Até haver data de envio real, use o prazo até o faturamento (3,83 dias, dado real).
-- A concentração por receita é sintética. Por unidades, o dado real é 1,3%.
-- Metas e limites de alerta ainda não foram definidos.
- 
+
+Fórmulas, situação no código e cuidados de leitura: ver [kpis.md](kpis.md).
+
 ## Qualidade dos dados e pendências
  
 Os pedidos não têm campos vazios nem números repetidos. As pendências abaixo limitam o uso.
@@ -172,4 +181,3 @@ Os pedidos não têm campos vazios nem números repetidos. As pendências abaixo
 - Desconto: 0% em 55% dos pedidos, 5% em 20%, 10% em 15%, 15% em 7% e 20% em 3%.
 - Frete: R$ 8 mais um percentual da receita líquida por país (Brasil 6%, Argentina 8%, Chile 9%, Colômbia 11%), variando de 0,6 a 1,2 vez.
 - Semente aleatória: 42.
- 

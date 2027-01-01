@@ -1,7 +1,0 @@
-# Instalar com: python -m pip install -r requirements.txt
-
-# Manipulação de dados
-pandas==3.1.2
-
-# Interação com arquivos formato ".xlsx"
-openpyxl==3.1.5

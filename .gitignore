@@ -1,0 +1,33 @@
+# Segredos e configurações locais
+.env
+.env.*
+!.env.example
+.streamlit/secrets.toml
+*.pem
+*.key
+credentials*.json
+
+# Dados (não versionar dados do negócio)
+dados/
+data/
+*.xlsx
+*.xls
+*.csv
+*.parquet
+*.pbix
+
+# Saídas geradas a partir dos dados
+painel_vendas.html
+
+# Ambiente virtual e cache do Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+
+# Editor e sistema operacional
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

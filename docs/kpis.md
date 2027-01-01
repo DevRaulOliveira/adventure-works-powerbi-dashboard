@@ -1,154 +1,74 @@
-# Regras dos KPIs de Vendas
+# Vendas: indicadores (KPIs)
 
-Versão de 24/12/2026. Regras propostas, **pendentes de validação pelo responsável do negócio**.
+Versão de 01/01/2027, baseada em `scripts/indicadores.py`. Colunas e regras (RN) estão no [dicionário de dados](dicionario-de-dados.md).
 
-> **Atenção:** preço, custo, desconto, frete, prazo prometido e data de envio são **sintéticos (fictícios)**. Valores de origem *Sintética* ou *Mista* não podem embasar decisões.
+> **Atenção:** os valores financeiros e de entrega são fictícios (sintéticos ou mistos). Não servem para decisão (RN13).
 
-## 1. Regras gerais
+## Cartões
 
-| ID | Regra |
-| --- | --- |
-| RG01 | Cada pedido tem um número único e um único item. |
-| RG02 | A `Data Pedido` define o período de todos os KPIs. |
-| RG03 | Base: pedidos de 01/01/2010 a 31/07/2017. |
-| RG04 | Ano incompleto compara com os mesmos meses do ano anterior (2017: janeiro a julho). |
-| RG05 | Preço e custo são os do item (`Cód. Item`) no ano do pedido. |
-| RG06 | Valores em R$ para todos os países, sem conversão cambial. |
-| RG07 | Percentuais são calculados sobre as somas do período, nunca pela média de percentuais. |
-| RG08 | Denominador zero resulta em "não aplicável", não em zero. |
-| RG09 | Data de corte para prazo vencido: 31/08/2017. |
+| Indicador | Chave no código | Cálculo atual | Origem |
+| --- | --- | --- | --- |
+| Receita líquida | `receita_liquida` | Soma da receita líquida | Misto |
+| Custo total | `custo_total` | Soma do custo total | Misto |
+| Pedidos | `pedidos` | Contagem distinta de pedidos | Real |
+| Ticket médio | `ticket_medio` | Receita líquida ÷ pedidos (0 se não houver pedidos) | Misto |
+| Tempo médio até o envio | `lead_time_medio` | Média de dias até o envio, por linha | Misto |
+| Taxa de recompra | `taxa_recompra` | % de clientes com mais de um pedido no conjunto analisado | Real |
+| Margem bruta (R$) | `margem_bruta` | Receita **bruta** − custo total | Misto |
+| Margem bruta % | `margem_bruta_pct` | (Receita bruta − custo) ÷ receita bruta (0 se não houver receita) | Misto |
 
-## 2. Campos usados
+## Tabelas dos gráficos
 
-| Campo | Fonte | Origem |
+| Tabela | Conteúdo | Regras do cálculo |
 | --- | --- | --- |
-| `Pedido`, `Cód. Cliente`, `Data Pedido`, `Cód. Item`, `Quantidade` | `pedidos_lt_1..5.xlsx` | Real |
-| `Preço`, `Custo` | `itens_preco_custo_SINTETICO.xlsx` | Sintético |
-| `Desconto %`, `Frete`, `Prazo prometido`, `Data de envio` | `pedidos_complemento_SINTETICO.xlsx` | Sintético |
+| `resumo_mensal` | Receita líquida e bruta, custo, pedidos, quantidade, itens distintos e variação sobre o mês anterior (`cresc_*`) | Valores e pedidos pela data de faturamento; quantidade e itens pela data do pedido. Mês sem venda vale 0. Variação vazia se o mês anterior for 0 |
+| `resumo_anual` | Receita líquida, custo e pedidos por ano | Ano de faturamento |
+| `receita_por_pais` | Receita líquida por país | Ordem decrescente |
+| `curva_abc` | Receita líquida, % acumulado e classe por item | A: até 80%; B: acima de 80% até 95%; C: acima de 95% |
 
-Campos derivados:
+## Divergências entre o código e as regras
 
-```text
-receita_bruta   = Quantidade × Preço
-desconto_valor  = receita_bruta × Desconto %
-receita_liquida = receita_bruta − desconto_valor
-custo_total     = Quantidade × Custo
-dias_ate_envio  = Data de envio − Data Pedido
-prazo_vencido   = Prazo prometido < data de corte
-no_prazo        = prazo_vencido E Data de envio <= Prazo prometido
-```
+| Tema | Regra documentada | O que o código faz |
+| --- | --- | --- |
+| Margem bruta (RN06) | Sobre a receita líquida | Sobre a receita bruta, sem descontos |
+| Período (RN02) | Data do pedido | Faturamento para valores e pedidos |
+| Ano incompleto (RN03) | Comparar os mesmos meses | Não há essa comparação |
+| Crescimento da receita | Anual | Mensal |
 
-## 3. KPIs
+## Previstos e ausentes em `indicadores.py`
 
-Valores de referência: período completo (2010 a julho de 2017), salvo indicação.
+| Indicador | Fórmula prevista | Origem |
+| --- | --- | --- |
+| Entrega no prazo % | Enviados no prazo ÷ pedidos com prazo vencido (RN08, RN09) | Sintético |
+| Desconto médio ponderado | Descontos ÷ receita bruta | Misto |
+| Clientes ativos | Clientes distintos com pedido (RN10) | Real |
+| Concentração Top 10 | Receita dos 10 maiores itens ÷ receita total (RN12) | Misto |
+| Itens por pedido | Unidades ÷ pedidos | Real |
+| Frete sobre receita | Frete ÷ receita líquida | Misto |
 
-### KPI01 · Receita líquida
+## Valores de referência
 
-- **Prioridade:** 1
-- **Fórmula:** `SOMA(receita_liquida)`
-- **Regra:** aplica o desconto e não inclui frete.
-- **Decisão:** acompanhar o desempenho.
-- **Origem:** Mista · **Referência:** R$ 2.842.797
+Registrados na versão de 24/12/2026 (2010 a julho de 2017) e **não reconferidos** com o código atual.
 
-### KPI02 · Crescimento da receita
+| Indicador | Valor |
+| --- | --- |
+| Receita líquida | R$ 2.842.797 |
+| Crescimento da receita (2016 sobre 2015) | +44,3% |
+| Margem bruta % (sobre a receita líquida) | 37,7% |
+| Pedidos | 4.995 |
+| Ticket médio | R$ 569,13 |
+| Entrega no prazo | 92,1% |
+| Tempo médio até o envio | 4,80 dias |
+| Desconto médio ponderado | 4,2% |
+| Clientes ativos | 100 |
+| Taxa de recompra | 100% (97% a 100% por ano) |
+| Concentração Top 10 | 3,2% |
+| Itens por pedido | 4,34 |
+| Frete sobre receita | 9,5% |
 
-- **Prioridade:** 1
-- **Fórmula:** `(receita_atual − receita_anterior) / receita_anterior`
-- **Regra:** não se aplica a 2010 nem ao total do período. Em 2017, segue a RG04.
-- **Decisão:** reagir a queda ou aceleração.
-- **Origem:** Mista · **Referência:** +44,3% (2016 sobre 2015)
+## Cuidados de leitura
 
-### KPI03 · Margem bruta %
-
-- **Prioridade:** 1
-- **Fórmula:** `(SOMA(receita_liquida) − SOMA(custo_total)) / SOMA(receita_liquida)`
-- **Regra:** o frete não entra no custo.
-- **Decisão:** priorizar o que é rentável.
-- **Origem:** Mista · **Referência:** 37,7%
-
-### KPI04 · Pedidos
-
-- **Prioridade:** 1
-- **Fórmula:** `CONTAGEM_DISTINTA(Pedido)`
-- **Decisão:** acompanhar a demanda.
-- **Origem:** Real · **Referência:** 4.995
-
-### KPI05 · Ticket médio
-
-- **Prioridade:** 1
-- **Fórmula:** `SOMA(receita_liquida) / CONTAGEM_DISTINTA(Pedido)`
-- **Regra:** como há um item por pedido, não mede venda cruzada.
-- **Decisão:** avaliar venda cruzada (limitada pela base atual).
-- **Origem:** Mista · **Referência:** R$ 569,13
-
-### KPI06 · Entrega no prazo %
-
-- **Prioridade:** 1
-- **Fórmula:** `CONTAGEM(no_prazo) / CONTAGEM(prazo_vencido)`
-- **Regra:** envio na própria data do prazo conta como no prazo. Mede o envio, não a chegada ao cliente.
-- **Decisão:** atacar gargalos logísticos.
-- **Origem:** Sintética · **Referência:** 92,1%
-
-### KPI07 · Tempo médio até o envio
-
-- **Prioridade:** 2
-- **Fórmula:** `MÉDIA(dias_ate_envio)`, em dias corridos
-- **Regra:** não substituir a data de envio pela de faturamento sem informar.
-- **Decisão:** melhorar o processo.
-- **Origem:** Mista · **Referência:** 4,80 dias
-- **Alternativa com dado real:** pedido até faturamento, 3,83 dias.
-
-### KPI08 · Desconto médio ponderado
-
-- **Prioridade:** 2
-- **Fórmula:** `SOMA(desconto_valor) / SOMA(receita_bruta)`
-- **Regra:** ponderado pelo valor, incluindo pedidos sem desconto.
-- **Decisão:** revisar a política comercial.
-- **Origem:** Mista · **Referência:** 4,2%
-
-### KPI09 · Clientes ativos
-
-- **Prioridade:** 2
-- **Fórmula:** `CONTAGEM_DISTINTA(Cód. Cliente)` com pedido no período
-- **Regra:** os códigos não correspondem ao `ID Cliente` de `clientes.xlsx`.
-- **Decisão:** avaliar a base.
-- **Origem:** Real · **Referência:** 100
-
-### KPI10 · Taxa de recompra
-
-- **Prioridade:** 2
-- **Fórmula:** `clientes com 2 ou mais pedidos / clientes ativos`
-- **Regra:** os dois pedidos devem estar no período analisado. Comparar apenas períodos de mesma duração.
-- **Decisão:** orientar retenção.
-- **Origem:** Real · **Referência:** 100% (97% a 100% por ano)
-
-### KPI11 · Concentração Top 10 produtos
-
-- **Prioridade:** 2
-- **Fórmula:** `SOMA(receita_liquida dos 10 maiores itens) / SOMA(receita_liquida)`
-- **Regra:** o Top 10 é escolhido novamente em cada período. O total não é a média dos anos.
-- **Decisão:** medir a dependência do portfólio.
-- **Origem:** Mista · **Referência:** 3,2%
-- **Alternativa com dado real:** por unidades, 1,3%.
-
-### KPI12 · Itens por pedido
-
-- **Prioridade:** 3
-- **Fórmula:** `SOMA(Quantidade) / CONTAGEM_DISTINTA(Pedido)`
-- **Regra:** "itens" significa unidades. Não mede combinação de produtos.
-- **Decisão:** avaliar combinações de produtos (limitada pela base atual).
-- **Origem:** Real · **Referência:** 4,34
-
-### KPI13 · Frete sobre receita
-
-- **Prioridade:** 3
-- **Fórmula:** `SOMA(Frete) / SOMA(receita_liquida)`
-- **Decisão:** controlar o custo logístico.
-- **Origem:** Mista · **Referência:** 9,5%
-
-## 4. Pendências
-
-- Substituir os dados sintéticos por dados reais e recalcular as referências.
-- Definir metas, limites de alerta, responsável e frequência de atualização de cada KPI.
-- Obter a correspondência entre os códigos de cliente dos pedidos e do cadastro.
-- Confirmar o motivo da média maior de unidades por pedido em 2010.
+- Com um item por pedido, ticket médio e itens por pedido não medem venda cruzada nem combinação de produtos.
+- Até haver data de envio real, use o prazo até o faturamento (3,83 dias, dado real).
+- A concentração por receita é sintética. Por unidades, o dado real é 1,3%.
+- Metas e limites de alerta ainda não foram definidos.
