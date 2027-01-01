@@ -1,154 +1,231 @@
+"""
+Indicadores comerciais da Adventure Works.
+
+Uso na etapa de gráficos:
+
+    from indicadores import carregar_pedidos, calcular_indicadores
+
+    indicadores = calcular_indicadores(carregar_pedidos())
+    indicadores["resumo_anual"]
+"""
+
+import numpy as np
 import pandas as pd
-from caminhos import DADOS_BRUTOS as db
 
-dados = db / "vendas_adventure_works.xlsx"
+from caminhos import DADOS_BRUTOS
 
-df_indicadoresanuais = pd.read_excel(dados, sheet_name = "fIndicadoresAno")
+# ---------------------------------------------------------------------------
+# Configurações
+# ---------------------------------------------------------------------------
+ARQUIVO_VENDAS = DADOS_BRUTOS / "vendas_adventure_works.xlsx"
+ABA_PEDIDOS = "fPedidos"
 
-df_pedidos = pd.read_excel(dados, sheet_name = "fPedidos")
+COLUNAS_PEDIDOS = {
+    "Pedido": "pedido",
+    "ID Cliente": "id_cliente",
+    "Data Pedido": "data_pedido",
+    "Data Faturamento": "data_faturamento",
+    "Cód. Item": "id_item",
+    "Quantidade": "quantidade",
+    "Pais": "pais",
+    "Ano": "ano",
+    "Preço unit.": "preco_unitario",
+    "Custo unit.": "custo_unitario",
+    "Desconto %": "indice_desconto",
+    "Frete": "frete",
+    "Prazo": "prazo",
+    "Envio": "envio",
+    "Receita bruta": "receita_bruta",
+    "Desconto R$": "valor_desconto",
+    "Receita líquida": "receita_liquida",
+    "Custo total": "custo_total",
+    "Dias até envio": "lead_time",
+    "Prazo vencido": "prazo_vencido",
+    "No prazo": "no_prazo",
+}
 
-colunas_pedidos ={
-    'Pedido': 'pedido'
-    , 'ID Cliente': 'id_cliente'
-    , 'Data Pedido': 'data_pedido'
-    , 'Data Faturamento': 'data_faturamento'
-    , 'Cód. Item': 'id_item'
-    , 'Quantidade': 'quantidade'
-    , 'Pais': 'pais'
-    , 'Ano': 'ano'
-    , 'Preço unit.': 'preco_unitario'
-    , 'Custo unit.': 'custo_unitario'
-    , 'Desconto %': 'indice_desconto'
-    , 'Frete': 'frete'
-    , 'Prazo': 'prazo'
-    , 'Envio': 'envio'
-    , 'Receita bruta': 'receita_bruta'
-    , 'Desconto R$': 'valor_desconto'
-    , 'Receita líquida': 'receita_liquida'
-    , 'Custo total': 'custo_total'
-    , 'Dias até envio': 'lead_time'
-    , 'Prazo vencido': 'prazo_vencido'
-    , 'No prazo': 'no_prazo'}
+COLUNAS_DATA = ["data_pedido", "data_faturamento"]
 
-df_pedidos = df_pedidos.rename(columns=colunas_pedidos)
+# Base da margem bruta. Confirme a regra com o negócio.
+COLUNA_BASE_MARGEM = "receita_bruta"
 
-colunas_indicadores_ano = {
-'Ano': 'ano'
-, 'Receita líquida (R$)': 'receita_liquida'
-, 'Crescimento da receita': 'indice_crescimento_receita'
-, 'Margem bruta %': 'indice_margem_bruta'
-, 'Pedidos': 'pedido'
-, 'Ticket médio (R$)': 'ticket_medio'
-, 'Entrega no prazo %': 'indice_entrega_no_prazo'
-, 'Tempo médio até o envio (dias)': 'indice_lead_time'
-, 'Desconto médio ponderado': 'indice_desconto_medio_ponderado'
-, 'Clientes ativos': 'total_clientes_ativos'
-, 'Taxa de recompra': 'indice_recompra'
-, 'Concentração Top 10 produtos':'indice_top_10_produtos'
-, 'Itens por pedido': 'indice_media_produto_pedido'
-, 'Frete sobre receita': 'indice_frete_sobre_receita'
-} 
-
-df_indicadoresanuais = df_indicadoresanuais.rename(columns=colunas_indicadores_ano)
+# Limites (% acumulado) das classes A e B; o restante é C
+LIMITE_A = 80
+LIMITE_B = 95
 
 
-# Tratamento data
-dt_faturamento= df_pedidos["data_faturamento"]
-dt_faturamento = pd.to_datetime(
-    dt_faturamento, unit='D', origin='1899-12-30'
-)
-
-dt_pedido=df_pedidos['data_pedido']
-dt_pedido=pd.to_datetime(
-    dt_pedido, unit='D', origin='1899-12-30'
-)
+# ---------------------------------------------------------------------------
+# Leitura e tratamento
+# ---------------------------------------------------------------------------
+def converter_data(coluna):
+    """Converte datas, inclusive no formato serial do Excel."""
+    if pd.api.types.is_numeric_dtype(coluna):
+        return pd.to_datetime(coluna, unit="D", origin="1899-12-30")
+    return pd.to_datetime(coluna)
 
 
-def calcular_total(df,coluna):
-    return df[coluna].sum()
+def carregar_pedidos(caminho=ARQUIVO_VENDAS):
+    """Lê a aba de pedidos, padroniza as colunas e converte as datas."""
+    df = pd.read_excel(caminho, sheet_name=ABA_PEDIDOS)
+    df = df.rename(columns=COLUNAS_PEDIDOS)
 
-def contagem(df, coluna):
-    return df[coluna].count()
+    for coluna in COLUNAS_DATA:
+        df[coluna] = converter_data(df[coluna])
 
-def contagem_unicos(df,coluna):
-    return df[coluna].nunique()
-
-def contagem_unicos_por_grupo(df, grupo, coluna):
-    return df.groupby(grupo)[coluna].nunique()
+    return df
 
 
-def media(df, coluna):
-    return (df[coluna].sum())/(df[coluna].count())
-
-def agrupa_dados(df, grupo, coluna_valor):
-    return df.groupby(grupo)[coluna_valor]
-
-def total_por_periodo(df, grupo, coluna_valor):
-    return df.groupby(grupo.to_period("M"))[coluna_valor].sum()
-
-def total_acumulado(coluna_valor):
-    return coluna_valor.cumsum() / coluna_valor.sum() * 100
-
-def crescimento_mensal(total_mensal):
-    return total_mensal.pct_change() * 100
+# ---------------------------------------------------------------------------
+# Funções auxiliares
+# ---------------------------------------------------------------------------
+def agrupa_dados(df, grupo, colunas):
+    """Agrupa por um critério e seleciona as colunas a calcular."""
+    return df.groupby(grupo)[colunas]
 
 
-# Indicadores de valor
-
-total_receita_liq = calcular_total(df_pedidos,"receita_liquida")
-
-total_custo = calcular_total(df_pedidos,'custo_total')
-
-total_pedidos = contagem_unicos(df_pedidos,'pedido')
-
-med_ticket = round(calcular_total(df_indicadoresanuais, 'ticket_medio')/contagem(df_indicadoresanuais, 'ticket_medio'),2) # Revisar
-
-med_lead_time = round(calcular_total(df_indicadoresanuais,'indice_lead_time')/contagem(df_indicadoresanuais,'indice_lead_time'))
-
-med_taxa_recompra = round(calcular_total(df_indicadoresanuais,'indice_recompra')/contagem(df_indicadoresanuais,'indice_recompra'),5)
-
-margem_bruta = calcular_total(df_pedidos, 'receita_bruta')-calcular_total(df_pedidos, 'custo_total')
-
-indice_margem_bruta = round((margem_bruta/ calcular_total(df_pedidos, 'receita_bruta')* 100), 4)
+def total_acumulado(valores):
+    """Percentual acumulado sobre o total."""
+    return valores.cumsum() / valores.sum() * 100
 
 
+def crescimento_mensal(totais):
+    """
+    Variação percentual sobre o mês anterior.
+
+    Quando o mês anterior é zero, o resultado fica vazio (NaN).
+    """
+    return (totais.pct_change() * 100).replace([np.inf, -np.inf], np.nan)
 
 
+# ---------------------------------------------------------------------------
+# Indicadores gerais (cartões)
+# ---------------------------------------------------------------------------
+def calcular_taxa_recompra(df):
+    """Percentual de clientes com mais de um pedido."""
+    pedidos_por_cliente = agrupa_dados(df, "id_cliente", "pedido").nunique()
+    return (pedidos_por_cliente > 1).mean() * 100
 
-# Dados tabelados
 
-# 1 - Variedade de itens vendidos mês a mês.
-vendas_item_dif_periodo = contagem_unicos_por_grupo(df_pedidos, dt_pedido, 'id_item') #Variedade de itens vendidos por dia
+def calcular_cartoes(df):
+    """Indicadores consolidados do conjunto de pedidos recebido."""
+    receita = df["receita_liquida"].sum()
+    pedidos = df["pedido"].nunique()
+    base_margem = df[COLUNA_BASE_MARGEM].sum()
+    custo = df["custo_total"].sum()
 
-# 2 - Quantidade de produtos vendidos mensalmente
-quantidade_venda_mensal = total_por_periodo(df_pedidos, dt_pedido, 'quantidade')
+    return {
+        "receita_liquida": receita,
+        "custo_total": custo,
+        "pedidos": pedidos,
+        "ticket_medio": receita / pedidos if pedidos else 0.0,
+        "lead_time_medio": df["lead_time"].mean(),
+        "taxa_recompra": calcular_taxa_recompra(df),
+        "margem_bruta": base_margem - custo,
+        "margem_bruta_pct": (
+            (base_margem - custo) / base_margem * 100 if base_margem else 0.0
+        ),
+    }
 
- # 3 - Tabela de evolução de parâmetros com base no mês anterior, utilizando como referencia a data de faturamento
-evo_mensal_dados = ['receita_liquida', 'custo_total', 'receita_bruta', 'pedido']
 
-evo_mensal = ( # Utilizando como referencia a data de faturamento
-    total_por_periodo(df_pedidos, dt_faturamento, evo_mensal_dados)
-    .resample("M")
-    .pct_change() * 100
-)
+# ---------------------------------------------------------------------------
+# Tabelas para os gráficos
+# ---------------------------------------------------------------------------
+def gerar_resumo_mensal(df):
+    """
+    Totais e crescimento por mês.
 
-# 4 - Curva ABC com definição de itens em suas respectivas faixas
+    Valores e pedidos usam a data de faturamento; quantidade e variedade
+    de itens usam a data do pedido.
+    """
+    faturado = df.resample("MS", on="data_faturamento").agg(
+        {
+            "receita_liquida": "sum",
+            "receita_bruta": "sum",
+            "custo_total": "sum",
+            "pedido": "nunique",
+        }
+    )
+    pedido = df.resample("MS", on="data_pedido").agg(
+        {"quantidade": "sum", "id_item": "nunique"}
+    )
 
-curva_abc = ( # 1- Fundação uma linha por item de forma ordenada
-    agrupa_dados(df_pedidos, 'id_item', 'receita_liquida')
-    .sum()
-    .sort_values(ascending=False)
-    .to_frame('receita_liquida')
-)
+    totais = (
+        pd.concat([faturado, pedido], axis=1)
+        .sort_index()
+        .asfreq("MS")
+        .fillna(0)
+        .rename(columns={"pedido": "pedidos", "id_item": "itens_distintos"})
+    )
 
-# 4.1. Etapa que gera o valor acumulado com base no anterior, usando como referencia a tabela
-curva_abc['% acumulado'] = total_acumulado(curva_abc['receita_liquida'])
+    resumo = pd.concat(
+        [totais, crescimento_mensal(totais).add_prefix("cresc_")], axis=1
+    )
+    return resumo.rename_axis("mes").reset_index()
 
-# 4.2. Classificação dos itens com base no valor acumulado
-curva_abc['classe'] = pd.cut(
-    curva_abc['% acumulado'],
-    bins=[0, 80, 95, float('inf')]
-    , labels=['A','B', 'C']
-)
 
-print(curva_abc)
+def gerar_resumo_anual(df):
+    """Receita, custo e pedidos por ano de faturamento."""
+    ano = df["data_faturamento"].dt.year.rename("ano_faturamento")
+
+    return df.groupby(ano).agg(
+        receita_liquida=("receita_liquida", "sum"),
+        custo_total=("custo_total", "sum"),
+        pedidos=("pedido", "nunique"),
+    ).reset_index()
+
+
+def gerar_receita_por_pais(df):
+    """Receita líquida por país, da maior para a menor."""
+    return (
+        agrupa_dados(df, "pais", "receita_liquida")
+        .sum()
+        .sort_values(ascending=False)
+        .reset_index()
+    )
+
+
+def gerar_curva_abc(df):
+    """Classifica os itens em A, B ou C conforme a receita líquida."""
+    curva = (
+        agrupa_dados(df, "id_item", "receita_liquida")
+        .sum()
+        .sort_values(ascending=False)
+        .to_frame()
+    )
+    curva["pct_acumulado"] = total_acumulado(curva["receita_liquida"])
+    curva["classe"] = pd.cut(
+        curva["pct_acumulado"],
+        bins=[0, LIMITE_A, LIMITE_B, float("inf")],
+        labels=["A", "B", "C"],
+    )
+    return curva.reset_index()
+
+
+def calcular_indicadores(df):
+    """Reúne todos os indicadores em um único dicionário."""
+    return {
+        "cartoes": calcular_cartoes(df),
+        "resumo_mensal": gerar_resumo_mensal(df),
+        "resumo_anual": gerar_resumo_anual(df),
+        "receita_por_pais": gerar_receita_por_pais(df),
+        "curva_abc": gerar_curva_abc(df),
+    }
+
+
+# ---------------------------------------------------------------------------
+# Execução direta: conferência dos resultados
+# ---------------------------------------------------------------------------
+def main():
+    indicadores = calcular_indicadores(carregar_pedidos())
+
+    for nome, resultado in indicadores.items():
+        print(f"\n=== {nome} ===")
+        if isinstance(resultado, dict):
+            for chave, valor in resultado.items():
+                print(f"{chave}: {valor:,.2f}")
+        else:
+            print(resultado.head(12).to_string(index=False))
+
+
+if __name__ == "__main__":
+    main()
