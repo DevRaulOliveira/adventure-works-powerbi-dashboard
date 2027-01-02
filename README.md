@@ -4,7 +4,7 @@
 
 <img width="1800" height="556" alt="image" src="https://github.com/user-attachments/assets/a40568a9-a764-4205-b1a8-c5bed64be5ac" />
 
-**▶ [Painel interativo](SEU_LINK_DO_GITHUB_PAGES)**
+**▶ [Painel interativo](https://devrauloliveira.github.io/adventure-works-powerbi-dashboard/)**
 
 ---
 
@@ -99,6 +99,9 @@ A experiência diária com Power BI motivou um design mais elaborado, para quebr
 ---
  
 <a id="en"></a>
+
+
+**▶ [Interactive Dashboard](https://devrauloliveira.github.io/adventure-works-powerbi-dashboard/)**
  
 ## 🇺🇸 English
  
