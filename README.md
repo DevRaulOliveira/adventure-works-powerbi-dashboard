@@ -1,8 +1,10 @@
 <a id="topo"></a>
 
-# Adventure Works
+# Painel de performance comercial Adventure Works
 
-<img width="1455" height="820" alt="Painel de performance Comercial & KPI de Vendas" src="https://github.com/user-attachments/assets/835bbda3-88d4-42f9-87ae-1bf2389097da" />
+<img width="1800" height="556" alt="image" src="https://github.com/user-attachments/assets/a40568a9-a764-4205-b1a8-c5bed64be5ac" />
+
+**▶ [Painel interativo](SEU_LINK_DO_GITHUB_PAGES)**
 
 ---
 
