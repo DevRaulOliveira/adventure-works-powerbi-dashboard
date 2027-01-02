@@ -6,142 +6,179 @@
 
 ---
 
-## 📌 Sobre o projeto
 
-O **Adventure Works** é um projeto de Business Intelligence que integra uma fonte de dados consolidada ao Power BI, trata essas informações no Power Query e as apresenta em um dashboard navegável, voltado ao apoio à tomada de decisão.
-
-
-## 🗂️ Fonte de dados
-
-A base atual do projeto é o [adventure_works_simulado.xlsx](data/adventure_works_simulado.xlsx). Ele reúne, em 9 abas relacionadas, os dados antes distribuídos em arquivos separados: dimensões de clientes, itens e estados; fatos de pedidos, preço/custo anual, população, clientes/itens anuais e indicadores anuais.
-
-- **Valor da entrega:** fonte única para Power BI e Tableau, com o modelo pronto para atualização e menos trabalho manual de integração.
-- **Conteúdo consolidado:** informações reais de pedidos e clientes, além de complementos sintéticos para descontos, frete, prazos, preços e custos.
-- **Observação:** os dados sintéticos ampliam o contexto de demonstração, mas não representam o desempenho operacional real da empresa.
-
-A consolidação elimina a necessidade de manter os arquivos originais separados.
-
-
-## 📊 Contexto e dicionário de dados
-
-O inventário das bases disponíveis deu origem ao [dicionário de dados e regras de negócio](docs/dicionario-de-dados.md).
-
-O contexto consolidado separa a origem e a confiabilidade das informações:
-
-| Origem | Abas no workbook consolidado | Uso |
-|---|---|---|
-| Real | `dClientes`, `dItem`, `dEstado`, `fPedidos`, `fPopulacao`, `fClienteAno` | Pode embasar decisões sobre volume, pedidos, clientes ativos e recompra, respeitadas as limitações documentadas |
-| Sintética | Complementos de preço, custo, desconto, frete e prazo em `fPedidos` e `fPrecoCustoAno` | Deve ser usada somente para testar o modelo; não representa a operação real |
-| Mista | `fItemAno` e `fIndicadoresAno` | Combina dados reais e sintéticos e não deve ser tratada como evidência operacional |
-
-Os dados sintéticos complementam descontos, frete, prazos, preços e custos para viabilizar a criação das métricas. O dicionário documenta campos, relacionamentos, regras de negócio, indicadores, cuidados de leitura e pendências de validação.
-
-
-## 🎯 Perguntas de negócio e catálogo de KPIs
-
-O dicionário de dados foi transformado em uma base única de perguntas de negócio, regras gerais e indicadores, documentada em [Regras dos KPIs de Vendas](docs/kpis.md). Essa etapa consolidou o cálculo dos 13 KPIs antes da implementação no relatório e reduziu ambiguidades sobre período, moeda, desconto, margens e indicadores operacionais.
-
-Regras de referência:
-
-- A `Data Pedido` define o período.
-- Os cálculos comparativos usam o mesmo período anterior.
-- Porcentagens são calculadas sobre somas.
-- Denominador zero retorna “não aplicável”.
-- O ano incompleto de 2017 compara janeiro a julho com o ano anterior.
-
-| P | KPI | Fórmula resumida | Origem | Referência |
-|---|---|---|---|---|
-| 1 | Receita líquida | Soma da receita bruta menos desconto | Mista | R$ 2.842.797 |
-| 1 | Crescimento da receita | (Receita atual - anterior) / Receita anterior | Mista | +44,3% em 2016/2015 |
-| 1 | Margem bruta % | (Receita líquida - custo total) / Receita líquida | Mista | 37,7% |
-| 1 | Pedidos | Contagem distinta de pedidos | Real | 4.995 |
-| 1 | Ticket médio | Receita líquida / pedidos | Mista | R$ 569,13 |
-| 1 | Entrega no prazo % | Envios no prazo / pedidos com prazo vencido | Sintética | 92,1% |
-| 2 | Tempo médio até o envio | Média de dias entre pedido e envio | Mista | 4,80 dias |
-| 2 | Desconto médio ponderado | Desconto em reais / receita bruta | Mista | 4,2% |
-| 2 | Clientes ativos | Contagem distinta de clientes com pedido | Real | 100 |
-| 2 | Taxa de recompra | Clientes com 2+ pedidos / clientes ativos | Real | 100% |
-| 2 | Concentração Top 10 | Receita dos 10 maiores itens / receita total | Mista | 3,2% |
-| 3 | Itens por pedido | Quantidade total / pedidos distintos | Real | 4,34 |
-| 3 | Frete sobre receita | Frete total / receita líquida | Mista | 9,5% |
-
-> **Atenção:** os KPIs que usam preço, custo, desconto, frete, prazo ou data de envio dependem de dados sintéticos e não podem embasar decisões atuais.
-
-Consulte o [catálogo completo](docs/kpis.md).
-
-
-## ⚙️ Desenvolvimento
-
-1. **Conexão:** `adventure_works_simulado.xlsx` conectado ao Power Query com linguagem M.
-2. **Tratamento:** dados consolidados organizados em dimensões e fatos, reduzindo a integração manual.
-3. **Modelagem:** relacionamentos, medidas e colunas calculadas com fórmulas DAX.
-4. **Visualização:** dashboard harmônico e sustentável, que prioriza visuais em vez de tabelas sem omitir informações importantes.
-
-
-## 🔀 Fluxo do projeto
-
+<a id="pt"></a>
+ 
+## 🇧🇷 Português
+ 
+### 📌 Sobre o projeto
+ 
+Projeto de Business Intelligence sobre as vendas da Adventure Works, uma empresa fictícia. Uma planilha consolidada alimenta duas entregas: um dashboard no Power BI e um painel web interativo em HTML, gerado com Python.
+ 
+> **Atenção:** preços, custos, descontos, frete, prazos e envios são sintéticos. Os indicadores que dependem deles são fictícios.
+ 
+### 🗂️ Fonte de dados
+ 
+[vendas_adventure_works.xlsx](data/raw/vendas_adventure_works.xlsx), com 9 abas e dados estáticos. São 4.995 pedidos feitos de janeiro de 2010 a julho de 2017, em Argentina, Brasil, Chile e Colômbia.
+ 
+- [Dicionário de dados e regras de negócio](docs/dicionario-de-dados.md)
+- [Indicadores (KPIs)](docs/kpis.md)
+ 
+### ⚙️ Desenvolvimento
+ 
+1. **Conexão:** `indicadores.py` lê a aba `fPedidos` com pandas. No Power BI, a conexão usa Power Query (linguagem M).
+2. **Tratamento:** colunas padronizadas e datas convertidas.
+3. **Modelagem:** indicadores em Python no painel web; relacionamentos e medidas DAX no Power BI.
+4. **Visualização:** `painel.py` gera um HTML com Plotly; o Power BI tem dashboard próprio.
+5. **Testes:** `pytest` confere os dados e os indicadores.
+ 
+### 🔀 Fluxo do projeto
+ 
 ```mermaid
 flowchart TD
-    A[("Workbook consolidado<br/>adventure_works_simulado.xlsx")] --> B["Power Query<br/>Conexão com linguagem M"]
-    B --> C["Modelagem<br/>Relacionamentos"]
-    C --> D["DAX<br/>Medidas e colunas calculadas"]
-    D --> E["Dashboard<br/>Homepage, botões, guias e visuais"]
-    U["Unsplash<br/>Imagens"] --> E
-    E --> F(["Publicação na web<br/>Power BI"])
+    A[("vendas_adventure_works.xlsx")] --> B["indicadores.py"]
+    B --> C["painel.py"]
+    C --> D["docs/index.html"]
+    A --> E["Power Query"]
+    E --> F["Modelagem e DAX"]
+    F --> G(["Dashboard Power BI"])
 ```
-
-
-## ✨ Funcionalidades
-
-- Página inicial (homepage)
-- Botões de navegação
-- Guias informativas
-- Diferentes visuais disponíveis no Power BI
-
-
-## 💼 Valor gerado e ganhos de negócio
-
-O projeto transforma o workbook consolidado em uma visão visual e navegável para apoiar a tomada de decisão. Aplicada em um cenário real, a solução pode gerar:
-
-| Valor gerado | Ganho de negócio potencial |
+ 
+### ✨ Funcionalidades
+ 
+- **Painel web:** filtros de Ano, Mês, País e Código do item
+- Visão diária ao escolher Ano e Mês
+- Cartões, receita e custo, pedidos, mapa por país e curva ABC
+- Abre no navegador sem instalação (o mapa precisa de internet)
+- **Power BI:** página inicial, botões de navegação e guias informativas
+ 
+Os dois painéis podem mostrar valores anuais diferentes por usarem datas diferentes. Veja os [detalhes](docs/kpis.md#diferenças-em-relação-ao-power-bi).
+ 
+### 💼 Valor gerado e ganhos de negócio
+ 
+| Entrega | Ganho potencial |
 |---|---|
-| Informações de produtos e pedidos reunidas em um dashboard | Visão mais clara da operação |
-| Visuais no lugar de tabelas extensas | Leitura e interpretação mais rápidas |
-| Medidas em DAX com regras definidas no modelo | Indicadores calculados de forma consistente |
-| Conexão estruturada no Power Query | Menos trabalho manual na atualização das análises |
-| Homepage, botões e guias informativas | Uso mais intuitivo por quem não é da área técnica |
-| Publicação na web | Acesso e compartilhamento facilitados |
-
-> **Nota:** por se tratar de um projeto de estudo com uma empresa fictícia, os ganhos são potenciais e não foram medidos.
-
-
-## 🛠️ Tecnologias utilizadas
-
+| Painel web em um único arquivo | Acesso sem licença ou instalação |
+| Filtros por período, país e item | Análise de recortes específicos |
+| Regras de negócio documentadas | Leitura consistente dos indicadores |
+| Testes automatizados | Menor risco de erro nos cálculos |
+ 
+> **Nota:** projeto de estudo. Os ganhos são potenciais e não foram medidos.
+ 
+### 🛠️ Tecnologias utilizadas
+ 
 | Tecnologia | Finalidade |
 |---|---|
-| Power BI | Construção do dashboard |
-| Excel consolidado | Fonte única para Power BI e Tableau |
-| Linguagem M | Conexão dos dados no Power Query |
-| DAX | Medidas e colunas calculadas |
-| Unsplash | Imagens de uso gratuito |
-
-
-## 🔗 Acesso
-
-O dashboard está disponível em: [Adventure Works](https://app.powerbi.com/view?r=eyJrIjoiMWE4NzgzZjItN2NmMS00NzZhLWIwNWEtNzUyMTU2OTMwNWNmIiwidCI6ImNmNzJlMmJkLTdhMmItNDc4My1iZGViLTM5ZDU3YjA3Zjc2ZiIsImMiOjR9&embedImagePlaceholder=true)
-
-
-## 📚 Aprendizados
-
-A experiência diária com Power BI motivou a aplicação de um design mais elaborado, com o objetivo de quebrar o paradigma de que a ferramenta se limita a ser um Microsoft Excel mais "bonito".
-
-
-## 📈 Evolução do projeto
-
-| Entrega | Resultado | Status |
-|---|---|---|
-| Inventário dos dados | Dicionário de dados e regras de negócio | ✅ Concluído |
-| Definição dos indicadores | Catálogo com 13 KPIs | ✅ Concluído |
-| Consolidação da fonte | Workbook único para Power BI e Tableau | ✅ Concluído |
-
+| Python, pandas, openpyxl | Leitura e cálculo |
+| Plotly, HTML, CSS, JavaScript | Painel web |
+| pytest | Testes |
+| Power BI, Linguagem M, DAX | Dashboard |
+| Excel | Fonte de dados |
+ 
+### 🔗 Acesso
+ 
+- [Dashboard no Power BI](https://app.powerbi.com/view?r=eyJrIjoiMWE4NzgzZjItN2NmMS00NzZhLWIwNWEtNzUyMTU2OTMwNWNmIiwidCI6ImNmNzJlMmJkLTdhMmItNDc4My1iZGViLTM5ZDU3YjA3Zjc2ZiIsImMiOjR9&embedImagePlaceholder=true)
+- Painel web: baixe [docs/index.html](docs/index.html) e abra no navegador.
+ 
+Para gerar o painel e rodar os testes, na raiz do projeto:
+ 
+```bash
+pip install -r requirements.txt
+python scripts/painel.py
+python -m pytest
+```
+ 
+### 📚 Aprendizados
+ 
+A experiência diária com Power BI motivou um design mais elaborado, para quebrar a ideia de que a ferramenta é apenas um Excel mais "bonito".
+ 
 [⬆️ Voltar ao topo](#topo)
+ 
+---
+ 
+<a id="en"></a>
+ 
+## 🇺🇸 English
+ 
+### 📌 About the project
+ 
+A Business Intelligence project on the sales of Adventure Works, a fictional company. One consolidated workbook feeds two deliverables: a Power BI dashboard and an interactive HTML dashboard built with Python.
+ 
+> **Note:** prices, costs, discounts, freight, deadlines and shipping dates are synthetic. Metrics that depend on them are fictional.
+ 
+### 🗂️ Data source
+ 
+[vendas_adventure_works.xlsx](data/raw/vendas_adventure_works.xlsx), a static workbook with 9 sheets. It holds 4,995 orders placed from January 2010 to July 2017 in Argentina, Brazil, Chile and Colombia.
+ 
+- [Data dictionary and business rules](docs/dicionario-de-dados.md) (in Portuguese)
+- [KPI catalog](docs/kpis.md) (in Portuguese)
+ 
+### ⚙️ Development
+ 
+1. **Connection:** `indicadores.py` reads the `fPedidos` sheet with pandas. Power BI connects through Power Query (M language).
+2. **Preparation:** standardized columns and converted dates.
+3. **Modeling:** metrics in Python for the web dashboard; relationships and DAX measures in Power BI.
+4. **Visualization:** `painel.py` builds an HTML page with Plotly; Power BI has its own dashboard.
+5. **Testing:** `pytest` checks the data and the metrics.
+ 
+### 🔀 Project flow
+ 
+```mermaid
+flowchart TD
+    A[("vendas_adventure_works.xlsx")] --> B["indicadores.py"]
+    B --> C["painel.py"]
+    C --> D["docs/index.html"]
+    A --> E["Power Query"]
+    E --> F["Modeling and DAX"]
+    F --> G(["Power BI dashboard"])
+```
+ 
+### ✨ Features
+ 
+- **Web dashboard:** Year, Month, Country and Item code filters
+- Daily view when both Year and Month are selected
+- KPI cards, revenue and cost, orders, country map and ABC curve
+- Opens in the browser with no installation (the map needs an internet connection)
+- **Power BI:** home page, navigation buttons and information guides
+ 
+The two dashboards may show different yearly figures because they use different dates. See the [details](docs/kpis.md#diferenças-em-relação-ao-power-bi).
+ 
+### 💼 Value delivered and business gains
+ 
+| Deliverable | Potential gain |
+|---|---|
+| Single-file web dashboard | Access with no license or installation |
+| Period, country and item filters | Focused analysis |
+| Documented business rules | Consistent reading of the metrics |
+| Automated tests | Lower risk of calculation errors |
+ 
+> **Note:** this is a study project. Gains are potential and have not been measured.
+ 
+### 🛠️ Technologies used
+ 
+| Technology | Purpose |
+|---|---|
+| Python, pandas, openpyxl | Reading and calculation |
+| Plotly, HTML, CSS, JavaScript | Web dashboard |
+| pytest | Testing |
+| Power BI, M language, DAX | Dashboard |
+| Excel | Data source |
+ 
+### 🔗 Access
+ 
+- [Power BI dashboard](https://app.powerbi.com/view?r=eyJrIjoiMWE4NzgzZjItN2NmMS00NzZhLWIwNWEtNzUyMTU2OTMwNWNmIiwidCI6ImNmNzJlMmJkLTdhMmItNDc4My1iZGViLTM5ZDU3YjA3Zjc2ZiIsImMiOjR9&embedImagePlaceholder=true)
+- Web dashboard: download [docs/index.html](docs/index.html) and open it in your browser.
+ 
+To build the dashboard and run the tests, from the project root:
+ 
+```bash
+pip install -r requirements.txt
+python scripts/painel.py
+python -m pytest
+```
+ 
+### 📚 Lessons learned
+ 
+Daily experience with Power BI motivated a more refined design, to challenge the idea that the tool is just a "prettier" Excel.
+ 
+[⬆️ Back to top](#topo)

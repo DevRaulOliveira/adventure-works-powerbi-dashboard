@@ -1,6 +1,6 @@
 # Vendas: dicionário de dados e regras de negócio
  
-Versão de 01/01/2027. Os indicadores e o que o código calcula estão em [kpis.md](kpis.md).
+Versão 2, de 01/01/2027, conferida com a planilha atual. Os indicadores e o que o código calcula estão em [kpis.md](kpis.md).
  
 ## Como usar este guia
  
@@ -13,9 +13,23 @@ Versão de 01/01/2027. Os indicadores e o que o código calcula estão em [kpis.
 | Misto | Calculado com dados reais e sintéticos | Não |
  
 ## Arquivo usado pelo projeto
-
-O código lê a aba `fPedidos` de `data/raw/vendas_adventure_works.xlsx` e renomeia as colunas. As datas aceitam também o número serial do Excel.
-
+ 
+`data/raw/vendas_adventure_works.xlsx` é a fonte do painel web. O código lê a aba `fPedidos` e renomeia as colunas. As datas aceitam também o número serial do Excel.
+ 
+| Aba | Linhas | Conteúdo | Usada pelo código |
+| --- | --- | --- | --- |
+| `fPedidos` | 4.995 | Um pedido por linha | Sim |
+| `dClientes` | 200 | Cadastro (ID, nome, país, primeiro e último pedido) | Não |
+| `dItem` | 2.835 | Códigos de item | Não |
+| `dEstado` | 27 | Estados e regiões | Não |
+| `fPrecoCustoAno` | 22.680 | Preço e custo por item e ano | Não |
+| `fPopulacao` | 513 | População por estado e ano | Não |
+| `fClienteAno` | 1.600 | Pedidos por cliente e ano | Não |
+| `fItemAno` | 22.680 | Receita por item e ano | Não |
+| `fIndicadoresAno` | 8 | Indicadores anuais | Não |
+ 
+### Colunas de `fPedidos`
+ 
 | Coluna na planilha | Nome no código | Origem | Descrição |
 | --- | --- | --- | --- |
 | Pedido | `pedido` | Real | Chave do pedido |
@@ -39,12 +53,14 @@ O código lê a aba `fPedidos` de `data/raw/vendas_adventure_works.xlsx` e renom
 | Dias até envio | `lead_time` | Misto | Envio − Data Pedido |
 | Prazo vencido | `prazo_vencido` | Sintético | Indicador 0/1 |
 | No prazo | `no_prazo` | Sintético | Indicador 0/1 |
-
-**A confirmar:** o código espera a coluna `ID Cliente` em `fPedidos`. Este dicionário chama o comprador dos pedidos de `Cód. Cliente` e reserva `ID Cliente` para o cadastro, cujos códigos não coincidem.
-
+ 
+Na planilha atual, `ID Cliente` tem 200 códigos (11078 a 29288), todos presentes em `dClientes`, e cada cliente compra em um único país, igual ao do cadastro.
+ 
+**A confirmar:** os arquivos de origem usavam `Cód. Cliente` (900 a 999), sem correspondência com o cadastro. Registrar como a ligação atual foi criada e se ela é real ou sintética, porque afeta clientes ativos e recompra.
+ 
 ## Fontes e relacionamentos
-
-Arquivos que deram origem à base. O código atual não os lê diretamente.
+ 
+Arquivos que deram origem à base, mantidos aqui como histórico. O projeto não os usa mais diretamente, e o diagrama retrata a situação antes da consolidação.
  
 ```mermaid
 flowchart LR
@@ -115,14 +131,15 @@ Clientes e População não têm ligação com os pedidos.
 | Prazo vencido | 1 se Prazo prometido < data de corte | Sintético |
 | No prazo | 1 se prazo vencido e envio ≤ prazo | Sintético |
  
-### Clientes (real)
+### Clientes (aba `dClientes`)
  
 | Campo | Tipo | Domínio ou exemplo | Descrição |
 | --- | --- | --- | --- |
 | ID Cliente | Inteiro | 11078 a 29288 | Chave do cadastro |
-| Cliente | Texto | Nome completo | Dado pessoal: restringir o acesso |
-| CEP | Texto | 00000-000 | Dado pessoal quando associado ao nome |
-| Data Pedido | Data | 30/11/2018 a 19/07/2019 | Significado a confirmar; fora do período dos pedidos |
+| Cliente | Texto | Nome completo | Dado pessoal se for de pessoa real |
+| Pais | Texto | Argentina, Brasil, Chile, Colômbia | País do cliente |
+| Primeiro Pedido | Data | | Primeiro pedido do cliente |
+| Último Pedido | Data | | Último pedido do cliente |
  
 ### População e estados (real)
  
@@ -137,12 +154,12 @@ Clientes e População não têm ligação com os pedidos.
  
 ## Regras de negócio
  
-As regras abaixo são a proposta de negócio. O código ainda não segue todas (ver [kpis.md](kpis.md#divergências-entre-o-código-e-as-regras)). O responsável pelo negócio precisa validá-las antes de se tornarem oficiais.
+As regras abaixo são a proposta de negócio. O código e o painel ainda não seguem todas (ver [kpis.md](kpis.md#divergências-entre-o-código-e-as-regras)). O responsável pelo negócio precisa validá-las antes de se tornarem oficiais.
  
 | ID | Tema | Regra |
 | --- | --- | --- |
 | RN01 | Pedido | O número do pedido é único; cada pedido tem um item |
-| RN02 | Período | Vendas entram no período pela Data Pedido |
+| RN02 | Período | Cada indicador usa a própria data. Faturamento: receita, custo, pedidos, ticket médio e gráficos. Pedido: tempo até o envio, recompra, quantidade e itens |
 | RN03 | Comparação | Ano incompleto compara com os mesmos meses do ano anterior (2017: janeiro a julho) |
 | RN04 | Preço e custo | Valem o preço e o custo do item no ano do pedido |
 | RN05 | Receita líquida | Quantidade × preço × (1 − desconto); não inclui frete |
@@ -157,21 +174,20 @@ As regras abaixo são a proposta de negócio. O código ainda não segue todas (
 | RN14 | Privacidade | Nome e CEP de clientes ficam restritos a quem precisa deles |
  
 ## Indicadores
-
+ 
 Fórmulas, situação no código e cuidados de leitura: ver [kpis.md](kpis.md).
-
+ 
 ## Qualidade dos dados e pendências
  
 Os pedidos não têm campos vazios nem números repetidos. As pendências abaixo limitam o uso.
  
 | Situação | Efeito | O que resolver |
 | --- | --- | --- |
-| Códigos de cliente não coincidem com o cadastro | Sem análise por nome, CEP ou região | Obter a tabela de correspondência |
 | Faltam preço, custo, desconto e frete reais | Indicadores financeiros não são confiáveis | Extrair do sistema comercial ou ERP |
 | Faltam prazo e data de envio reais | Entrega no prazo não é mensurável | Extrair do sistema de logística |
 | 2010 tem média de 6 unidades por pedido (depois, 4,1 a 4,3) | Comparações com 2010 podem distorcer | Confirmar mudança de registro ou operação |
-| 2017 vai só até julho | Total anual aparenta queda | Aplicar a RN03 |
-| Os 100 clientes compraram nos 4 países | Coluna Pais pode não representar o local do cliente | Confirmar o significado |
+| Pedidos vão só até julho de 2017 (faturamento até 04/08/2017) | O total de 2017 e o mês de agosto aparentam queda | Aplicar a RN03 |
+| Origem da ligação entre pedidos e cadastro não documentada | Análises por cliente podem não refletir a operação | Registrar como foi criada |
 | População cobre só estados brasileiros | Não se liga aos pedidos nem entra nos 13 indicadores | Definir se haverá análise regional |
  
 ### Parâmetros dos dados sintéticos
